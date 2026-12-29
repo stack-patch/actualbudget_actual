@@ -100,6 +100,7 @@ function filterActivePayees<T extends PayeeEntity>(
   payees: T[],
   accounts: AccountEntity[],
 ): T[] {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it only filters the list
   return accounts ? (getActivePayees(payees, accounts) as T[]) : payees;
 }
 
@@ -205,18 +206,15 @@ function PayeeList({
         },
         {
           newPayee: null as PayeeAutocompleteItem | null,
-          nearbyPayees: [] as Array<PayeeAutocompleteItem>,
-          suggestedPayees: [] as Array<PayeeAutocompleteItem>,
-          payees: [] as Array<PayeeAutocompleteItem>,
-          transferPayees: [] as Array<PayeeAutocompleteItem>,
+          nearbyPayees: [] as PayeeAutocompleteItem[],
+          suggestedPayees: [] as PayeeAutocompleteItem[],
+          payees: [] as PayeeAutocompleteItem[],
+          transferPayees: [] as PayeeAutocompleteItem[],
         },
       );
 
       // assign indexes in render order
-      function withIndex(
-        list: Array<PayeeAutocompleteItem>,
-        startIndex: number,
-      ) {
+      function withIndex(list: PayeeAutocompleteItem[], startIndex: number) {
         return list.map((item, index) => ({
           ...item,
           highlightedIndex: startIndex + index,
@@ -429,6 +427,7 @@ export function PayeeAutocomplete({
     }
 
     return [
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the "create payee" row has no item type
       { id: 'new', favorite: false, name: '' } as PayeeAutocompleteItem,
       ...filteredSuggestions,
     ];

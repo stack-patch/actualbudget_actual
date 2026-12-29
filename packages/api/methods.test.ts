@@ -1,5 +1,5 @@
-import * as fs from 'fs/promises';
-import * as path from 'path';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 
 import type { RuleEntity } from '@actual-app/core/types/models';
 import { vi } from 'vitest';
@@ -17,7 +17,7 @@ vi.mock(
   '../loot-core/src/platform/server/fs/index.api',
   async importOriginal => {
     const actual = (await importOriginal()) as Record<string, unknown>;
-    const pathMod = await import('path');
+    const pathMod = await import('node:path');
     const lootCoreRoot = pathMod.join(__dirname, '..', 'loot-core');
     return {
       ...actual,
@@ -523,7 +523,7 @@ describe('API CRUD operations', () => {
     // The preview parses the note without storing its templates.
     const { data: previewed } = (await api.aqlQuery(
       api.q('categories').filter({ id: categoryId }).select(['goal_def']),
-    )) as { data: Array<{ goal_def: string | null }> };
+    )) as { data: { goal_def: string | null }[] };
     expect(previewed).toEqual([expect.objectContaining({ goal_def: null })]);
 
     await api.setBudgetAmount(month, categoryId, 100);
@@ -1854,43 +1854,42 @@ describe('Dashboard and widget operations', () => {
     expect(customReport?.meta).toEqual({ id: 'report-id-1' });
 
     // 7. Update single widget
-    if (netWorth && cashFlow && customReport) {
-      await api.updateDashboardWidget({
-        id: netWorth.id,
-        width: 12,
-      });
-      const reloadedWidgets = await api.getDashboardWidgets(pageId);
-      const updatedWidget = reloadedWidgets.find(w => w.id === netWorth.id);
-      expect(updatedWidget?.width).toBe(12);
+    assert(netWorth && cashFlow && customReport);
+    await api.updateDashboardWidget({
+      id: netWorth.id,
+      width: 12,
+    });
+    const reloadedWidgets = await api.getDashboardWidgets(pageId);
+    const updatedWidget = reloadedWidgets.find(w => w.id === netWorth.id);
+    expect(updatedWidget?.width).toBe(12);
 
-      // 7b. Partial update on custom-report preserves meta
-      await api.updateDashboardWidget({
-        id: customReport.id,
-        width: 8,
-      });
-      const updatedCustomReport = (await api.getDashboardWidgets(pageId)).find(
-        w => w.id === customReport.id,
-      );
-      expect(updatedCustomReport?.width).toBe(8);
-      expect(updatedCustomReport?.meta).toEqual({ id: 'report-id-1' });
+    // 7b. Partial update on custom-report preserves meta
+    await api.updateDashboardWidget({
+      id: customReport.id,
+      width: 8,
+    });
+    const updatedCustomReport = (await api.getDashboardWidgets(pageId)).find(
+      w => w.id === customReport.id,
+    );
+    expect(updatedCustomReport?.width).toBe(8);
+    expect(updatedCustomReport?.meta).toEqual({ id: 'report-id-1' });
 
-      // 8. Update dashboard layout batch with multiple widgets
-      await api.updateDashboard([
-        { id: netWorth.id, x: 1, y: 1 },
-        { id: cashFlow.id, x: 7, y: 1 },
-      ]);
-      const batchWidgets = await api.getDashboardWidgets(pageId);
-      const batchUpdatedNetWorth = batchWidgets.find(w => w.id === netWorth.id);
-      const batchUpdatedCashFlow = batchWidgets.find(w => w.id === cashFlow.id);
-      expect(batchUpdatedNetWorth?.x).toBe(1);
-      expect(batchUpdatedCashFlow?.x).toBe(7);
+    // 8. Update dashboard layout batch with multiple widgets
+    await api.updateDashboard([
+      { id: netWorth.id, x: 1, y: 1 },
+      { id: cashFlow.id, x: 7, y: 1 },
+    ]);
+    const batchWidgets = await api.getDashboardWidgets(pageId);
+    const batchUpdatedNetWorth = batchWidgets.find(w => w.id === netWorth.id);
+    const batchUpdatedCashFlow = batchWidgets.find(w => w.id === cashFlow.id);
+    expect(batchUpdatedNetWorth?.x).toBe(1);
+    expect(batchUpdatedCashFlow?.x).toBe(7);
 
-      // 9. Remove widget
-      await api.removeDashboardWidget(netWorth.id);
-      const remainingWidgets = await api.getDashboardWidgets(pageId);
-      expect(remainingWidgets.find(w => w.id === netWorth.id)).toBeUndefined();
-      expect(remainingWidgets.length).toBe(2);
-    }
+    // 9. Remove widget
+    await api.removeDashboardWidget(netWorth.id);
+    const remainingWidgets = await api.getDashboardWidgets(pageId);
+    expect(remainingWidgets.find(w => w.id === netWorth.id)).toBeUndefined();
+    expect(remainingWidgets.length).toBe(2);
 
     // 10. Delete the custom dashboard page
     await api.deleteDashboardPage(pageId);

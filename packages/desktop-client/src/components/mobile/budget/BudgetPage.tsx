@@ -1,12 +1,5 @@
 // @ts-strict-ignore
-import React, {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { GridList, GridListItem } from 'react-aria-components';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -31,7 +24,6 @@ import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { groupById } from '@actual-app/core/shared/util';
-import type { TransObjectLiteral } from '@actual-app/core/types/util';
 import { useQuery } from '@tanstack/react-query';
 
 import { sync } from '#app/appSlice';
@@ -55,6 +47,7 @@ import { SyncRefresh } from '#components/SyncRefresh';
 import { useCategories } from '#hooks/useCategories';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useFormat } from '#hooks/useFormat';
+import { useLatestRef } from '#hooks/useLatestRef';
 import { useLocale } from '#hooks/useLocale';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { useNavigate } from '#hooks/useNavigate';
@@ -697,17 +690,15 @@ function UncategorizedTransactionsBanner(props) {
           }}
         >
           <Text>
-            <Trans count={transactions.length}>
+            <Trans
+              values={{
+                amount: format(totalUncategorizedAmount, 'financial'),
+                count: transactions.length,
+              }}
+              count={transactions.length}
+            >
               You have {{ count: transactions.length }} uncategorized
-              transactions (
-              <FinancialText>
-                {
-                  {
-                    amount: format(totalUncategorizedAmount, 'financial'),
-                  } as TransObjectLiteral
-                }
-              </FinancialText>
-              )
+              transactions (<FinancialText>{'{{amount}}'}</FinancialText>)
             </Trans>
           </Text>
           <Button
@@ -830,8 +821,7 @@ function OverspendingBanner({ month, onBudgetAction, budgetType, ...props }) {
     totalAmount: totalOverspending,
   } = useOverspentCategories({ month });
 
-  const amountsByCategoryRef = useRef(amountsByCategory);
-  amountsByCategoryRef.current = amountsByCategory;
+  const amountsByCategoryRef = useLatestRef(amountsByCategory);
 
   const categoryGroupsToShow = useMemo(
     () =>
@@ -891,6 +881,7 @@ function OverspendingBanner({ month, onBudgetAction, budgetType, ...props }) {
       showUndoNotification,
       t,
       format.currency.code,
+      amountsByCategoryRef,
     ],
   );
 
@@ -940,17 +931,15 @@ function OverspendingBanner({ month, onBudgetAction, budgetType, ...props }) {
           }}
         >
           <Text>
-            <Trans count={numberOfOverspentCategories}>
+            <Trans
+              values={{
+                amount: format(totalOverspending, 'financial'),
+                count: numberOfOverspentCategories,
+              }}
+              count={numberOfOverspentCategories}
+            >
               You have {{ count: numberOfOverspentCategories }} overspent
-              categories (
-              <FinancialText>
-                {
-                  {
-                    amount: format(totalOverspending, 'financial'),
-                  } as TransObjectLiteral
-                }
-              </FinancialText>
-              )
+              categories (<FinancialText>{'{{amount}}'}</FinancialText>)
             </Trans>
           </Text>
           <Button onPress={onOpenCategorySelectionModal} style={PILL_STYLE}>

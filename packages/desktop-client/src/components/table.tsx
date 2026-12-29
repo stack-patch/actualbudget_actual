@@ -34,6 +34,7 @@ import type { CSSProperties } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import { toText } from '@actual-app/core/shared/to-text';
 
 import { useFormat } from '#hooks/useFormat';
 import type { FormatType } from '#hooks/useFormat';
@@ -761,7 +762,7 @@ export function SheetCell<
       }
       textAlign={textAlign}
       {...props}
-      value={String(sheetValue ?? '')}
+      value={toText(sheetValue ?? '')}
       formatter={value =>
         props.formatter ? props.formatter(value, type) : format(value, type)
       }
@@ -777,7 +778,7 @@ export function SheetCell<
       {() => {
         return (
           <InputValue
-            value={formatExpr ? formatExpr(sheetValue) : sheetValue.toString()}
+            value={formatExpr ? formatExpr(sheetValue) : toText(sheetValue)}
             onUpdate={(value, isEdited) => {
               if (!unformatExpr) {
                 onSave(value);
@@ -797,7 +798,7 @@ export function SheetCell<
 }
 
 type TableHeaderProps = Omit<ComponentProps<typeof Row>, 'headers'> & {
-  headers?: Array<ComponentProps<typeof Cell>>;
+  headers?: ComponentProps<typeof Cell>[];
 };
 export function TableHeader({
   headers,
@@ -967,6 +968,7 @@ export type TableProps<T extends TableItem = TableItem> = {
   saveScrollWidth?: (parent, child) => void;
 };
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `forwardRef` drops the generic item type
 export const Table = forwardRef(
   (
     {

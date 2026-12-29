@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import type { ComponentPropsWithoutRef, CSSProperties } from 'react';
 import { GridList, GridListItem } from 'react-aria-components';
 import { Trans, useTranslation } from 'react-i18next';
@@ -33,7 +39,6 @@ import * as Platform from '@actual-app/core/shared/platform';
 import type {
   File,
   LocalFile,
-  RemoteFile,
   SyncableLocalFile,
   SyncedLocalFile,
 } from '@actual-app/core/types/file';
@@ -48,13 +53,13 @@ import {
   loadBudget,
 } from '#budgetfiles/budgetfilesSlice';
 import { useMultiuserEnabled } from '#components/ServerContext';
-import { useInitialMount } from '#hooks/useInitialMount';
 import { useMetadataPref } from '#hooks/useMetadataPref';
 import { useNavigate } from '#hooks/useNavigate';
 import { useSyncServerStatus } from '#hooks/useSyncServerStatus';
 import { pushModal } from '#modals/modalsSlice';
 import { useDispatch, useSelector } from '#redux';
 import { getUserData } from '#users/usersSlice';
+import { isCloudFile } from '#util/cloud-files';
 
 function getFileDescription(file: File, t: (key: string) => string) {
   if (file.state === 'unknown') {
@@ -542,24 +547,11 @@ export function BudgetFileSelection({
   const allFiles = useSelector(state => state.budgetfiles.allFiles || []);
   const multiuserEnabled = useMultiuserEnabled();
   const [id] = useMetadataPref('id');
-  const [currentUserId, setCurrentUserId] = useState('');
   const userData = useSelector(state => state.user.data);
   const serverStatus = useSyncServerStatus();
 
-  const userId = userData?.userId;
-  const fetchUsers = useCallback(async () => {
-    try {
-      setCurrentUserId(userId ?? '');
-    } catch (error) {
-      console.error('Failed to fetch users:', error);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (multiuserEnabled && !userData?.offline) {
-      void fetchUsers();
-    }
-  }, [multiuserEnabled, userData?.offline, fetchUsers]);
+  const currentUserId =
+    multiuserEnabled && !userData?.offline ? (userData?.userId ?? '') : '';
 
   // Remote files do not have the 'id' field
   function isNonRemoteFile(
@@ -593,10 +585,14 @@ export function BudgetFileSelection({
     void dispatch(loadAllFiles());
   };
 
-  const initialMount = useInitialMount();
-  if (initialMount && quickSwitchMode) {
-    refresh();
-  }
+  const onMount = useEffectEvent(() => {
+    if (quickSwitchMode) {
+      refresh();
+    }
+  });
+  useEffect(() => {
+    onMount();
+  }, []);
 
   const onSelect = async (file: File): Promise<void> => {
     const isRemoteFile = file.state === 'remote';
@@ -731,9 +727,7 @@ function UserAccessForFile({ fileId, currentUserId }: UserAccessForFileProps) {
   const { t } = useTranslation();
 
   const allFiles = useSelector(state => state.budgetfiles.allFiles || []);
-  const remoteFiles = allFiles.filter(
-    f => f.state === 'remote' || f.state === 'synced' || f.state === 'detached',
-  ) as (SyncedLocalFile | RemoteFile)[];
+  const remoteFiles = allFiles.filter(isCloudFile);
   const currentFile = remoteFiles.find(f => f.cloudFileId === fileId);
   const multiuserEnabled = useMultiuserEnabled();
 

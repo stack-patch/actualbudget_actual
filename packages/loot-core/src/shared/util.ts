@@ -4,7 +4,7 @@ import type { Locale } from 'date-fns';
 
 import { getDecimalPlaces } from './currencies';
 
-export function last<T>(arr: Array<T>) {
+export function last<T>(arr: T[]) {
   return arr[arr.length - 1];
 }
 
@@ -34,7 +34,7 @@ export function getChangedValues<T extends { id?: string }>(obj1: T, obj2: T) {
 export function hasFieldsChanged<T extends object>(
   obj1: T,
   obj2: T,
-  fields: Array<keyof T>,
+  fields: (keyof T)[],
 ) {
   let changed = false;
   for (let i = 0; i < fields.length; i++) {
@@ -178,11 +178,11 @@ export function setIn(
     if (i === keys.length - 1) {
       map.set(key, item);
     } else {
-      if (!map.has(key)) {
-        map.set(key, new Map<string, unknown>());
-      }
-
-      map = map.get(key) as Map<string, unknown>;
+      const existing = map.get(key);
+      const child: Map<string, unknown> =
+        existing instanceof Map ? existing : new Map();
+      map.set(key, child);
+      map = child;
     }
   }
 }
@@ -272,15 +272,17 @@ const NUMBER_FORMATS = [
 
 export type NumberFormats = (typeof NUMBER_FORMATS)[number];
 
-function isNumberFormat(input: string = ''): input is NumberFormats {
+export function isNumberFormat(
+  input: string | null | undefined,
+): input is NumberFormats {
   return (NUMBER_FORMATS as readonly string[]).includes(input);
 }
 
-export const numberFormats: Array<{
+export const numberFormats: {
   value: NumberFormats;
   label: string;
   labelNoFraction: string;
-}> = [
+}[] = [
   { value: 'comma-dot', label: '1,000.33', labelNoFraction: '1,000' },
   { value: 'dot-comma', label: '1.000,33', labelNoFraction: '1.000' },
   {

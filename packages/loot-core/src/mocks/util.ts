@@ -1,7 +1,9 @@
-import fs from 'fs/promises';
+import fs from 'node:fs/promises';
 import { stripVTControlCharacters } from 'node:util';
 
 import { diff } from 'jest-diff';
+
+import { toText } from '#shared/to-text';
 
 export function expectSnapshotWithDiffer(
   initialValue: unknown,
@@ -40,7 +42,7 @@ export function patchFetchForSqlJS(baseURL: string) {
           },
         });
       }
-      return Promise.reject(new Error(`fetch not mocked for ${String(url)}`));
+      return Promise.reject(new Error(`fetch not mocked for ${toText(url)}`));
     },
   );
 }

@@ -6,6 +6,8 @@ import { SpaceBetween } from '@actual-app/components/space-between';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import { toText } from '@actual-app/core/shared/to-text';
+import { isRecord } from '@actual-app/core/shared/type-guards';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { useUnlinkAccountMutation } from '#accounts';
@@ -113,10 +115,10 @@ function getByPath(obj: unknown, path: string): unknown {
   let current: unknown = obj;
 
   for (const key of keys) {
-    if (current == null || typeof current !== 'object') {
+    if (!isRecord(current)) {
       return undefined;
     }
-    current = (current as Record<string, unknown>)[key];
+    current = current[key];
   }
 
   return current;
@@ -131,7 +133,7 @@ export const getFields = (
       .map(syncField => {
         const value = getByPath(transaction, syncField);
         return value !== undefined
-          ? { field: syncField, example: String(value) }
+          ? { field: syncField, example: toText(value) }
           : null;
       })
       .filter(

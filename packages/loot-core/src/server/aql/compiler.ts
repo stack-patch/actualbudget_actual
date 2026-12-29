@@ -744,13 +744,9 @@ const compileOp = saveStack('op', (state, fieldRef, opData) => {
     case '$oneof': {
       const [left, right] = valArray(state, [lhs, rhs], [null, 'array']);
       // Dedupe the ids
-      const ids = [...new Set(right)];
+      const ids = [...new Set<string>(right)];
 
-      return (
-        `${String(left)} IN (` +
-        ids.map(id => `'${String(id)}'`).join(',') +
-        ')'
-      );
+      return `${String(left)} IN (` + ids.map(id => `'${id}'`).join(',') + ')';
     }
     case '$like': {
       const [left, right] = valArray(state, [lhs, rhs], ['string', 'string']);
@@ -1015,16 +1011,15 @@ function isAggregateFunction(expr) {
   }
 
   const [name, originalArgExprs] = Object.entries(expr)[0];
-  let argExprs = originalArgExprs;
-  if (!Array.isArray(argExprs)) {
-    argExprs = [argExprs];
-  }
+  const argExprs: unknown[] = Array.isArray(originalArgExprs)
+    ? originalArgExprs
+    : [originalArgExprs];
 
   if (AGGREGATE_FUNCTIONS.indexOf(name) !== -1) {
     return true;
   }
 
-  return !!(argExprs as unknown[]).find(ex => isAggregateFunction(ex));
+  return argExprs.some(ex => isAggregateFunction(ex));
 }
 
 export function isAggregateQuery(queryState) {

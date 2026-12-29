@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { send } from '@actual-app/core/platform/client/connection';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { q } from '@actual-app/core/shared/query';
+import { toText } from '@actual-app/core/shared/to-text';
 import {
   deleteTransaction,
   realizeTempTransactions,
@@ -35,9 +36,9 @@ type BatchReconciledReason = Extract<
 
 type BatchEditProps = {
   name: keyof TransactionEntity;
-  ids: Array<TransactionEntity['id']>;
+  ids: TransactionEntity['id'][];
   onSuccess?: (
-    ids: Array<TransactionEntity['id']>,
+    ids: TransactionEntity['id'][],
     name: keyof TransactionEntity,
     value:
       | Parameters<
@@ -52,27 +53,27 @@ type BatchEditProps = {
 };
 
 type BatchDuplicateProps = {
-  ids: Array<TransactionEntity['id']>;
-  onSuccess?: (ids: Array<TransactionEntity['id']>) => void;
+  ids: TransactionEntity['id'][];
+  onSuccess?: (ids: TransactionEntity['id'][]) => void;
 };
 
 type BatchDeleteProps = {
-  ids: Array<TransactionEntity['id']>;
-  onSuccess?: (ids: Array<TransactionEntity['id']>) => void;
+  ids: TransactionEntity['id'][];
+  onSuccess?: (ids: TransactionEntity['id'][]) => void;
 };
 
 type BatchLinkScheduleProps = {
-  ids: Array<TransactionEntity['id']>;
+  ids: TransactionEntity['id'][];
   account?: AccountEntity | undefined;
   onSuccess?: (
-    ids: Array<TransactionEntity['id']>,
+    ids: TransactionEntity['id'][],
     schedule: ScheduleEntity,
   ) => void;
 };
 
 type BatchUnlinkScheduleProps = {
-  ids: Array<TransactionEntity['id']>;
-  onSuccess?: (ids: Array<TransactionEntity['id']>) => void;
+  ids: TransactionEntity['id'][];
+  onSuccess?: (ids: TransactionEntity['id'][]) => void;
 };
 
 export function useTransactionBatchActions() {
@@ -86,7 +87,7 @@ export function useTransactionBatchActions() {
         .select('*')
         .options({ splits: 'grouped' }),
     );
-    const transactions = ungroupTransactions(data as TransactionEntity[]);
+    const transactions = ungroupTransactions(data);
 
     const onChange = async (
       name: keyof TransactionEntity,
@@ -128,10 +129,10 @@ export function useTransactionBatchActions() {
         if (name === 'notes') {
           if (mode === 'prepend') {
             valueToSet =
-              trans.notes === null ? value : `${String(value)}${trans.notes}`;
+              trans.notes === null ? value : `${toText(value)}${trans.notes}`;
           } else if (mode === 'append') {
             valueToSet =
-              trans.notes === null ? value : `${trans.notes}${String(value)}`;
+              trans.notes === null ? value : `${trans.notes}${toText(value)}`;
           } else if (mode === 'replace') {
             valueToSet = value;
           } else if (
@@ -284,7 +285,7 @@ export function useTransactionBatchActions() {
   };
 
   const onBatchDuplicate = async ({ ids, onSuccess }: BatchDuplicateProps) => {
-    const onConfirmDuplicate = async (ids: Array<TransactionEntity['id']>) => {
+    const onConfirmDuplicate = async (ids: TransactionEntity['id'][]) => {
       const { data } = await aqlQuery(
         q('transactions')
           .filter({ id: { $oneof: ids } })
@@ -292,7 +293,7 @@ export function useTransactionBatchActions() {
           .options({ splits: 'grouped' }),
       );
 
-      const transactions = data as TransactionEntity[];
+      const transactions: TransactionEntity[] = data;
 
       const changes = {
         added: transactions.reduce(
@@ -318,7 +319,7 @@ export function useTransactionBatchActions() {
   };
 
   const onBatchDelete = async ({ ids, onSuccess }: BatchDeleteProps) => {
-    const onConfirmDelete = (ids: Array<TransactionEntity['id']>) => {
+    const onConfirmDelete = (ids: TransactionEntity['id'][]) => {
       dispatch(
         pushModal({
           modal: {
@@ -338,9 +339,7 @@ export function useTransactionBatchActions() {
                     .select('*')
                     .options({ splits: 'grouped' }),
                 );
-                let transactions = ungroupTransactions(
-                  data as TransactionEntity[],
-                );
+                let transactions = ungroupTransactions(data);
 
                 const idSet = new Set(ids);
                 const changes: Diff<TransactionEntity> = {
@@ -449,9 +448,9 @@ export function useTransactionBatchActions() {
   };
 
   const checkForReconciledTransactions = async (
-    ids: Array<TransactionEntity['id']>,
+    ids: TransactionEntity['id'][],
     confirmReason: BatchReconciledReason,
-    onConfirm: (ids: Array<TransactionEntity['id']>) => void,
+    onConfirm: (ids: TransactionEntity['id'][]) => void,
   ) => {
     const { data } = await aqlQuery(
       q('transactions')
@@ -459,7 +458,7 @@ export function useTransactionBatchActions() {
         .select('*')
         .options({ splits: 'grouped' }),
     );
-    const transactions = ungroupTransactions(data as TransactionEntity[]);
+    const transactions = ungroupTransactions(data);
 
     if (transactions.length > 0) {
       dispatch(
@@ -479,13 +478,14 @@ export function useTransactionBatchActions() {
     }
 
     // check paired transfer transactions
-    const { data: selectedData } = await aqlQuery(
-      q('transactions')
-        .filter({ id: { $oneof: ids } })
-        .select(['transfer_id']),
-    );
+    const { data: selectedData }: { data: TransactionEntity[] } =
+      await aqlQuery(
+        q('transactions')
+          .filter({ id: { $oneof: ids } })
+          .select(['transfer_id']),
+      );
 
-    const transferIds = (selectedData as TransactionEntity[])
+    const transferIds = selectedData
       .map(t => t.transfer_id)
       .filter((id): id is string => id != null);
 
@@ -496,7 +496,7 @@ export function useTransactionBatchActions() {
           .select('*'),
       );
 
-      if ((reconciledTransfers as TransactionEntity[]).length > 0) {
+      if (reconciledTransfers.length > 0) {
         dispatch(
           pushModal({
             modal: {

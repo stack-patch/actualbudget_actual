@@ -6,13 +6,13 @@ export function sequential<T extends AnyFunction>(
 ): (...args: Parameters<T>) => Promise<Awaited<ReturnType<T>>> {
   const sequenceState: {
     running: Promise<Awaited<ReturnType<T>>> | null;
-    queue: Array<{
+    queue: {
       args: Parameters<T>;
       resolve: (
         value: Awaited<ReturnType<T>> | PromiseLike<Awaited<ReturnType<T>>>,
       ) => void;
       reject: (reason?: unknown) => void;
-    }>;
+    }[];
   } = {
     running: null,
     queue: [],
@@ -46,7 +46,7 @@ export function sequential<T extends AnyFunction>(
     );
   }
 
-  return ((...args: Parameters<T>) => {
+  return (...args: Parameters<T>) => {
     if (!sequenceState.running) {
       return new Promise<Awaited<ReturnType<T>>>((resolve, reject) => {
         return run(args, resolve, reject);
@@ -56,7 +56,7 @@ export function sequential<T extends AnyFunction>(
         sequenceState.queue.push({ resolve, reject, args });
       });
     }
-  }) as T;
+  };
 }
 
 export function once<T extends AnyFunction>(

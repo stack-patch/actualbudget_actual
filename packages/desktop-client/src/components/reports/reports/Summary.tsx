@@ -42,6 +42,7 @@ import { getSummaryFontSizeModeOptions } from '#components/reports/summaryFontSi
 import { useReport } from '#components/reports/useReport';
 import { fromDateRepr } from '#components/reports/util';
 import { FieldSelect } from '#components/rules/RuleEditor';
+import { useAdjustStateOnChange } from '#hooks/useAdjustStateOnChange';
 import { useDashboardWidget } from '#hooks/useDashboardWidget';
 import { useFormat } from '#hooks/useFormat';
 import { useLocale } from '#hooks/useLocale';
@@ -149,7 +150,7 @@ function SummaryInner({ widget }: SummaryInnerProps) {
 
   const data = useReport('summary', params);
 
-  useEffect(() => {
+  useAdjustStateOnChange(() => {
     setContent(prev => ({
       ...prev,
       divisorConditions: divisorFilters.conditions,
@@ -158,10 +159,10 @@ function SummaryInner({ widget }: SummaryInnerProps) {
   }, [divisorFilters.conditions, divisorFilters.conditionsOp]);
 
   const [allMonths, setAllMonths] = useState<
-    Array<{
+    {
       name: string;
       pretty: string;
-    }>
+    }[]
   >([]);
 
   const [earliestTransaction, setEarliestTransaction] = useState('');
@@ -221,7 +222,7 @@ function SummaryInner({ widget }: SummaryInnerProps) {
     void run();
   }, [locale]);
 
-  useEffect(() => {
+  useAdjustStateOnChange(() => {
     if (latestTransaction) {
       const [initialStart, initialEnd, initialMode] = calculateTimeRange(
         widget?.meta?.timeFrame,
@@ -434,6 +435,7 @@ function SummaryInner({ widget }: SummaryInnerProps) {
             ) =>
               setContent(
                 (prev: SummaryContent) =>
+                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the divisor fields can be missing until they are set
                   ({
                     ...prev,
                     type: newValue,

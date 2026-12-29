@@ -17,14 +17,16 @@ export const mappingsFromString = (str: string): Mappings => {
       throw new Error('Invalid mapping format');
     }
     return new Map(
-      Object.entries(parsed).map(([key, value]) => [
+      Object.entries<Record<string, string>>(parsed).map(([key, value]) => [
         key,
-        new Map(Object.entries(value as object)),
+        new Map(Object.entries(value)),
       ]),
     );
   } catch (e) {
     const message = e instanceof Error ? e.message : e;
-    throw new Error(`Failed to parse mapping: ${String(message)}`);
+    throw new Error(`Failed to parse mapping: ${String(message)}`, {
+      cause: e,
+    });
   }
 };
 

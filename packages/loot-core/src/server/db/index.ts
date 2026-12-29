@@ -209,11 +209,15 @@ export async function run(sql, params?: sqlite.SqlParam[]) {
 }
 
 export async function select(table, id) {
-  const rows = runQuery('SELECT * FROM ' + table + ' WHERE id = ?', [id], true);
   // TODO: In the next phase, we will make this function generic
   // and pass the type of the return type to `runQuery`.
   // oxlint-disable-next-line typescript/no-explicit-any
-  return rows[0] as any;
+  const rows = runQuery<any>(
+    'SELECT * FROM ' + table + ' WHERE id = ?',
+    [id],
+    true,
+  );
+  return rows[0];
 }
 
 export async function update(table, params) {
@@ -290,12 +294,10 @@ export async function deleteAll(table: string) {
 
 export async function selectWithSchema(table, sql, params) {
   const rows = runQuery(sql, params, true);
-  const convertedRows = rows
-    .map(row => convertFromSelect(schema, schemaConfig, table, row))
-    .filter(Boolean);
-  // TODO: Make convertFromSelect generic so we don't need this cast
-  // oxlint-disable-next-line typescript/no-explicit-any
-  return convertedRows as any[];
+  return rows.map(row =>
+    // oxlint-disable-next-line typescript/no-explicit-any
+    convertFromSelect<any>(schema, schemaConfig, table, row),
+  );
 }
 
 export async function selectFirstWithSchema(table, sql, params) {
@@ -324,7 +326,7 @@ export function updateWithSchema(table, fields) {
 // different files
 
 export async function getCategories(
-  ids?: Array<DbCategory['id']>,
+  ids?: DbCategory['id'][],
 ): Promise<DbCategory[]> {
   const whereIn = ids ? `c.id IN (${toSqlQueryParameters(ids)}) AND` : '';
   const query = `SELECT c.* FROM categories c WHERE ${whereIn} c.tombstone = 0 ORDER BY c.sort_order, c.id`;
@@ -334,13 +336,11 @@ export async function getCategories(
 }
 
 export async function getCategoriesGrouped(
-  ids?: Array<DbCategoryGroup['id']>,
+  ids?: DbCategoryGroup['id'][],
 ): Promise<
-  Array<
-    DbCategoryGroup & {
-      categories: DbCategory[];
-    }
-  >
+  (DbCategoryGroup & {
+    categories: DbCategory[];
+  })[]
 > {
   const categoryGroupWhereIn = ids
     ? `cg.id IN (${toSqlQueryParameters(ids)}) AND`
@@ -624,10 +624,7 @@ export function updatePayee(payee: WithRequired<Partial<DbPayee>, 'id'>) {
   return update('payees', payee);
 }
 
-export async function mergePayees(
-  target: DbPayee['id'],
-  ids: Array<DbPayee['id']>,
-) {
+export async function mergePayees(target: DbPayee['id'], ids: DbPayee['id'][]) {
   // Load in payees so we can check some stuff
   const dbPayees: DbPayee[] = await all<DbPayee>('SELECT * FROM payees');
   const payees = groupById(dbPayees);

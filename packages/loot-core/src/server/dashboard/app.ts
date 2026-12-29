@@ -7,7 +7,7 @@ import { createApp } from '#server/app';
 import { aqlQuery } from '#server/aql';
 import * as db from '#server/db';
 import { shoveSortOrders, SORT_INCREMENT } from '#server/db/sort';
-import { ValidationError } from '#server/errors';
+import { ValidationError, withErrorCode } from '#server/errors';
 import { requiredFields } from '#server/models';
 import { mutator } from '#server/mutators';
 import { reportModel } from '#server/reports/app';
@@ -229,14 +229,12 @@ async function getDashboardWidgets({
 async function updateDashboard(
   widgets: EverythingButIdOptional<Omit<DashboardWidgetEntity, 'tombstone'>>[],
 ) {
-  const { data: dbWidgets } = await aqlQuery(
+  const { data: dbWidgets }: { data: DashboardWidgetEntity[] } = await aqlQuery(
     q('dashboard')
       .filter({ id: { $oneof: widgets.map(({ id }) => id) } })
       .select('*'),
   );
-  const dbWidgetMap = new Map(
-    (dbWidgets as DashboardWidgetEntity[]).map(widget => [widget.id, widget]),
-  );
+  const dbWidgetMap = new Map(dbWidgets.map(widget => [widget.id, widget]));
 
   await batchMessages(async () => {
     await Promise.all(
@@ -429,14 +427,21 @@ async function importDashboard({
       captureException(err);
     }
     if (err instanceof SyntaxError) {
-      throw new Error('Invalid JSON file.', { cause: 'json-parse-error' });
+      throw withErrorCode(
+        new Error('Invalid JSON file.', { cause: err }),
+        'json-parse-error',
+      );
     }
     if (err instanceof ValidationError) {
-      throw new Error(err.message, { cause: 'validation-error' });
+      throw withErrorCode(
+        new Error(err.message, { cause: err }),
+        'validation-error',
+      );
     }
-    throw new Error('Internal error occurred during import.', {
-      cause: 'internal-error',
-    });
+    throw withErrorCode(
+      new Error('Internal error occurred during import.', { cause: err }),
+      'internal-error',
+    );
   }
 }
 

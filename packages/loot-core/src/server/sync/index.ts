@@ -31,6 +31,7 @@ import { resolveName } from '#server/spreadsheet/util';
 import * as undo from '#server/undo';
 import { sequential } from '#shared/async';
 import { isMissingSchemaError } from '#shared/errors';
+import { toText } from '#shared/to-text';
 import { getIn, setIn } from '#shared/util';
 import type { MetadataPrefs } from '#types/prefs';
 
@@ -791,7 +792,7 @@ function estimateMessageSize({ dataset, row, column, value }: Message) {
     Buffer.byteLength(dataset) +
     Buffer.byteLength(row) +
     Buffer.byteLength(column) +
-    Buffer.byteLength(String(value ?? '')) +
+    Buffer.byteLength(toText(value ?? '')) +
     SYNC_MESSAGE_OVERHEAD_BYTES
   );
 }
@@ -839,7 +840,7 @@ export function scheduleFullSync(): Promise<
     if (process.env.NODE_ENV === 'test') {
       return fullSync().then(res => {
         if (isError(res)) {
-          throw res.error;
+          throw new Error('Full sync failed', { cause: res.error });
         }
         return res;
       });
@@ -1056,7 +1057,10 @@ async function _fullSync(
   );
 
   const batches = splitIntoSyncBatches(messages);
-  const serverMessages = new Map<string, Message>();
+  const serverMessages = new Map<
+    string,
+    Awaited<ReturnType<typeof encoder.decode>>['messages'][number]
+  >();
   let serverMerkle;
 
   for (const [i, batch] of batches.entries()) {
@@ -1106,7 +1110,7 @@ async function _fullSync(
     receivedMessages = await receiveMessages(
       res.messages.map(msg => ({
         ...msg,
-        value: deserializeValueSafe(msg.value as string),
+        value: deserializeValueSafe(msg.value),
       })),
     );
   }

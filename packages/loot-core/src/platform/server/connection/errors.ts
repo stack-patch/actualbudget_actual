@@ -1,3 +1,4 @@
+import { isRecord } from '#shared/type-guards';
 export type TransferableError = {
   type: string;
   message?: string;
@@ -8,12 +9,11 @@ export type TransferableError = {
   name?: string;
   stack?: string;
   cause?: unknown;
+  meta?: unknown;
 };
 
 function getField(error: unknown, field: string): unknown {
-  return typeof error === 'object' && error !== null
-    ? (error as Record<string, unknown>)[field]
-    : undefined;
+  return isRecord(error) ? error[field] : undefined;
 }
 
 function getStringField(error: unknown, field: string): string | undefined {
@@ -39,9 +39,14 @@ function getErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
-function coerceError(error: unknown): TransferableError {
+export function coerceError(error: unknown): TransferableError {
   if (getField(error, 'type') === 'APIError') {
-    return error as TransferableError;
+    // Structured cloning drops custom properties from `Error` instances
+    return {
+      type: 'APIError',
+      message: getStringField(error, 'message'),
+      meta: getField(error, 'meta'),
+    };
   }
 
   return {

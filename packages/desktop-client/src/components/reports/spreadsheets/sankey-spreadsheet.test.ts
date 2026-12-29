@@ -495,7 +495,7 @@ describe('sankey-spreadsheet', () => {
 
   describe('moveNodeToEnd', () => {
     it('moves a node entry to the end of the array', () => {
-      const entries: Array<[string, NodeData]> = [
+      const entries: [string, NodeData][] = [
         ['node1', { to: new Map(), type: GraphLayers.Category }],
         ['node2', { to: new Map(), type: GraphLayers.Category }],
         ['node3', { to: new Map(), type: GraphLayers.Category }],
@@ -509,7 +509,7 @@ describe('sankey-spreadsheet', () => {
     });
 
     it('does nothing if node not found', () => {
-      const entries: Array<[string, NodeData]> = [
+      const entries: [string, NodeData][] = [
         ['node1', { to: new Map(), type: GraphLayers.Category }],
         ['node2', { to: new Map(), type: GraphLayers.Category }],
       ];
@@ -523,7 +523,7 @@ describe('sankey-spreadsheet', () => {
 
   describe('moveNodeToStart', () => {
     it('moves a node entry to the start of the array', () => {
-      const entries: Array<[string, NodeData]> = [
+      const entries: [string, NodeData][] = [
         ['node1', { to: new Map(), type: GraphLayers.Category }],
         ['node2', { to: new Map(), type: GraphLayers.Category }],
         ['node3', { to: new Map(), type: GraphLayers.Category }],
@@ -537,7 +537,7 @@ describe('sankey-spreadsheet', () => {
     });
 
     it('does nothing if node not found', () => {
-      const entries: Array<[string, NodeData]> = [
+      const entries: [string, NodeData][] = [
         ['node1', { to: new Map(), type: GraphLayers.Category }],
         ['node2', { to: new Map(), type: GraphLayers.Category }],
       ];
@@ -554,7 +554,7 @@ describe('sankey-spreadsheet', () => {
       id: string,
       name: string,
       isIncome: boolean,
-      categories: Array<{ id: string; name: string }>,
+      categories: { id: string; name: string }[],
     ) => ({
       id,
       name,
@@ -739,7 +739,7 @@ describe('sankey-spreadsheet', () => {
     });
 
     it('marks to_budget as overbudgeted when negative', () => {
-      const categoryData: Array<{
+      const categoryData: {
         categoryGroup: string;
         categoryGroupId: string;
         category: string;
@@ -747,7 +747,7 @@ describe('sankey-spreadsheet', () => {
         value: number;
         isIncome: boolean;
         isNegative: false;
-      }> = [];
+      }[] = [];
 
       const aggregated = {
         toBudget: -500,
@@ -1663,9 +1663,13 @@ describe('sankey-spreadsheet', () => {
   }
 
   describe('percentage filtering via buildSankeyData', () => {
-    it.each(['per-group', 'budget-order', 'global'] as const)(
+    it.each([
+      ['per-group', ['large-a', 'large-b']],
+      ['budget-order', ['large-b', 'large-a']],
+      ['global', ['large-a', 'large-b']],
+    ] as const)(
       'uses one global Other bucket below all categories in %s mode',
-      categorySort => {
+      (categorySort, expectedOrder) => {
         const graph: Graph = new Map();
         addNode(graph, 'account', Account, 'Account');
         addNode(graph, 'group-a', CategoryGroup, 'Group A');
@@ -1723,11 +1727,9 @@ describe('sankey-spreadsheet', () => {
         expect(nodeKeys).not.toContain('small-a');
         expect(nodeKeys).not.toContain('small-b');
         expect(otherIndex).toBeGreaterThan(Math.max(...categoryIndices));
-        if (categorySort === 'budget-order') {
-          expect(nodeKeys.indexOf('large-b')).toBeLessThan(
-            nodeKeys.indexOf('large-a'),
-          );
-        }
+        expect(nodeKeys.filter(key => key.startsWith('large-'))).toEqual(
+          expectedOrder,
+        );
 
         expect(
           sankeyData.links.some(

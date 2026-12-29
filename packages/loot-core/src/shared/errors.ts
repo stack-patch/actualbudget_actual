@@ -1,3 +1,4 @@
+import { toText } from './to-text';
 type ErrorWithMeta = {
   reason: string;
   meta?: unknown;
@@ -14,14 +15,13 @@ export type UnsafeZipMeta = {
   maxSize?: number;
 };
 
+function isUnsafeZipMeta(meta: object): meta is UnsafeZipMeta {
+  return 'zipReason' in meta && typeof meta.zipReason === 'string';
+}
+
 export function getUnsafeZipMeta(meta?: unknown): UnsafeZipMeta | null {
-  if (
-    meta &&
-    typeof meta === 'object' &&
-    'zipReason' in meta &&
-    typeof meta.zipReason === 'string'
-  ) {
-    return meta as UnsafeZipMeta;
+  if (meta && typeof meta === 'object' && isUnsafeZipMeta(meta)) {
+    return meta;
   }
   return null;
 }
@@ -134,7 +134,7 @@ export function getDownloadError({
     default: {
       const info =
         meta && typeof meta === 'object' && 'fileId' in meta && meta.fileId
-          ? `, fileId: ${String(meta.fileId)}`
+          ? `, fileId: ${toText(meta.fileId)}`
           : '';
       return `Something went wrong trying to download that file, sorry! Visit https://actualbudget.org/contact/ for support. reason: ${reason}${info}`;
     }

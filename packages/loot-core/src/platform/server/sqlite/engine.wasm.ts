@@ -1,4 +1,5 @@
 import { logger } from '#platform/server/log';
+import { toText } from '#shared/to-text';
 
 import { checkStorageAfterIoError, getSqliteStore } from './storage';
 import type { Database, SqliteEngine, SqlParam, Statement } from './types';
@@ -22,10 +23,12 @@ export type { WasmDatabase, PreparedStatement };
 // without importing the engine.
 
 function asWasm(db: Database): WasmDatabase {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- opaque handle, see `./types`
   return db as unknown as WasmDatabase;
 }
 
 function asWasmStatement(sql: string | Statement): string | PreparedStatement {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- opaque handle, see `./types`
   return sql as unknown as string | PreparedStatement;
 }
 
@@ -72,7 +75,9 @@ function verifyParamTypes(sql: string | Statement, params: SqlParam[]) {
       typeof value !== 'number' &&
       value !== null
     ) {
-      throw new Error('Invalid field type ' + value + ' for sql ' + sql);
+      throw new Error(
+        'Invalid field type ' + value + ' for sql ' + toText(sql),
+      );
     }
   }
 }
@@ -82,6 +87,7 @@ function prepare(db: Database, sql: string): Statement {
 }
 
 function finalizeStatement(statement: Statement) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- opaque handle, see `./types`
   (statement as unknown as PreparedStatement).finalize();
 }
 
@@ -112,6 +118,7 @@ function runQuery<T>(
         for (let index = 0; index < columns.length; index++) {
           row[columns[index]] = values[index];
         }
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the caller names the row type of its query
         rows.push(row as T);
       }
       return rows;

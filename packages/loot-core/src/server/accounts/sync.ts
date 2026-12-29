@@ -39,7 +39,12 @@ import { getStartingBalancePayee } from './payees';
 import { title } from './title';
 
 function BankSyncError(type: string, code: string, details?: object) {
-  return { type: 'BankSyncError', category: type, code, details };
+  return Object.assign(new Error(`BankSyncError: ${type} (${code})`), {
+    type: 'BankSyncError' as const,
+    category: type,
+    code,
+    details,
+  });
 }
 
 function makeSplitTransaction(trans, subtransactions) {
@@ -307,7 +312,7 @@ async function downloadPluggyAiTransactions(
   }
 
   let retVal = {};
-  const singleRes = res as BankSyncResponse;
+  const singleRes: BankSyncResponse = res;
   retVal = {
     transactions: singleRes.transactions.all,
     accountBalance: singleRes.balances,
@@ -346,7 +351,7 @@ async function downloadAkahuTransactions(
   }
 
   let retVal = {};
-  const singleRes = res as BankSyncResponse;
+  const singleRes: BankSyncResponse = res;
   retVal = {
     transactions: singleRes.transactions.all,
     accountBalance: singleRes.balances,
@@ -637,12 +642,12 @@ export type ReconcileTransactionsOptions = MatchTransactionsOptions & {
 export type ReconcileTransactionsResult = {
   added: string[];
   updated: string[];
-  updatedPreview: Array<{
+  updatedPreview: {
     transaction: TransactionEntity;
     existing?: TransactionEntity;
     ignored?: boolean;
     tombstone?: boolean;
-  }>;
+  }[];
 };
 
 export async function reconcileTransactions(
@@ -1334,7 +1339,7 @@ export async function syncAccount(
 }
 
 export async function simpleFinBatchSync(
-  accounts: Array<Pick<AccountEntity, 'id' | 'account_id'>>,
+  accounts: Pick<AccountEntity, 'id' | 'account_id'>[],
   fileId?: string,
 ) {
   const startDates = await Promise.all(

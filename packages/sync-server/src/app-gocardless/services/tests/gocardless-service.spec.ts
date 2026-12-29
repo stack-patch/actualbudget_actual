@@ -355,8 +355,10 @@ describe('goCardlessService', () => {
 
       expect(fetch).toHaveBeenCalledTimes(1);
       const [url, init] = vi.mocked(fetch).mock.calls[0];
-      expect(String(url)).toMatch(/\/requisitions\/$/);
-      expect(JSON.parse(String(init?.body))).not.toHaveProperty('agreement');
+      assert(url instanceof URL);
+      expect(url.href).toMatch(/\/requisitions\/$/);
+      assert(typeof init?.body === 'string');
+      expect(JSON.parse(init.body)).not.toHaveProperty('agreement');
     });
   });
 

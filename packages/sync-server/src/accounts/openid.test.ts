@@ -99,10 +99,9 @@ it.each(['', 'actual:*', 'actual-sensitive:openid'])(
       expect(details.includes(secret)).toBe(
         namespaces === 'actual-sensitive:openid',
       );
-      if (namespaces === 'actual-sensitive:openid') {
-        expect(details).toContain('Error:');
-        expect(details).toContain('openid.test.ts:');
-      }
+      expect(
+        ['Error:', 'openid.test.ts:'].every(text => details.includes(text)),
+      ).toBe(namespaces === 'actual-sensitive:openid');
     } finally {
       log.mockRestore();
       debugLog.mockRestore();
@@ -127,7 +126,7 @@ it('answers a repeated callback with the first result', async () => {
 });
 
 describe('first OpenID login on a server that has a password', () => {
-  let users: Array<{ id: string; user_name: string }>;
+  let users: { id: string; user_name: string }[];
 
   beforeEach(async () => {
     const db = getAccountDb();

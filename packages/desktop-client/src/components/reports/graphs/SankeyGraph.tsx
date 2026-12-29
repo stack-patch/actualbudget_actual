@@ -20,6 +20,7 @@ import type { SankeyData } from 'recharts/types/chart/Sankey';
 import { FinancialText } from '#components/FinancialText';
 import { Container } from '#components/reports/Container';
 import type { SankeyNodeDrilldown } from '#components/reports/spreadsheets/sankey-spreadsheet';
+import { useAdjustStateOnChange } from '#hooks/useAdjustStateOnChange';
 import { useFormat } from '#hooks/useFormat';
 import type { UseFormatResult } from '#hooks/useFormat';
 import { usePrivacyMode } from '#hooks/usePrivacyMode';
@@ -63,7 +64,7 @@ type SankeyLinkPayload = {
   value: number;
   color?: string;
   drilldowns?: SankeyNodeDrilldown[];
-  tooltipInfo?: Array<{ name: string; value: number }>;
+  tooltipInfo?: { name: string; value: number }[];
 };
 
 type SankeyInspection = {
@@ -71,7 +72,7 @@ type SankeyInspection = {
   value: number;
   inflow?: number;
   outflow?: number;
-  breakdown?: Array<{ name: string; value: number }>;
+  breakdown?: { name: string; value: number }[];
   drilldowns: SankeyNodeDrilldown[];
 };
 
@@ -234,7 +235,7 @@ function SankeyNode({
 
   const fillColor = payload.color ?? theme.reportsBlue;
   const name = payload.name || '';
-  const nameCharacters = Array.from(name);
+  const nameCharacters: string[] = Array.from(name);
   const label =
     isCompact && nameCharacters.length > 11
       ? `${nameCharacters.slice(0, 9).join('')}..`
@@ -305,6 +306,12 @@ type SankeyGraphProps = {
   enableMobileInspection?: boolean;
   onDrilldownClick?: (drilldowns: SankeyNodeDrilldown[]) => void;
 };
+// Recharts' link type leaves out the extra fields we add
+type SankeyLinkExtras = {
+  source: number;
+  tooltipInfo?: { name: string; value: number }[];
+};
+
 export function SankeyGraph({
   style,
   data,
@@ -321,6 +328,9 @@ export function SankeyGraph({
   const [inspection, setInspection] = useState<
     (SankeyInspection & { data: SankeyData }) | null
   >(null);
+  useAdjustStateOnChange(() => {
+    setInspection(null);
+  }, [data, inspectionModeActive]);
   const [hovered, setHovered] = useState<
     { type: 'node'; key: string } | { type: 'link'; key: string } | null
   >(null);
@@ -331,14 +341,6 @@ export function SankeyGraph({
   // is tracked as state because AutoSizer renders it on a later tick, so a
   // useRef-based observer would attach before the element exists.
   const [viewportEl, setViewportEl] = useState<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!inspection || (inspectionModeActive && inspection.data === data)) {
-      return;
-    }
-
-    setInspection(null);
-  }, [data, inspection, inspectionModeActive]);
 
   const [phase, setPhase] = useState<'waiting' | 'animating' | 'done'>(
     'waiting',
@@ -398,6 +400,7 @@ export function SankeyGraph({
                     onMouseEnter={() =>
                       setHovered({
                         type: 'node',
+                        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Recharts passes our nodes through
                         key: (props.payload as SankeyGraphNode).key,
                       })
                     }
@@ -453,36 +456,18 @@ export function SankeyGraph({
                       // Looked up by stable key (not array index) so a data
                       // refresh that reorders nodes/links while the pointer
                       // stays put can't make this resolve to the wrong one.
-                      const tooltipInfo =
-                        hovered?.type === 'link'
-                          ? (
-                              data.links.find(link => {
-                                const { source, target } = link as {
-                                  source: number;
-                                  target: number;
-                                };
-                                const sourceNode = data.nodes[source] as
-                                  | SankeyGraphNode
-                                  | undefined;
-                                const targetNode = data.nodes[target] as
-                                  | SankeyGraphNode
-                                  | undefined;
-                                return (
-                                  sourceNode &&
-                                  targetNode &&
-                                  linkKey(sourceNode, targetNode) ===
-                                    hovered.key
-                                );
-                              }) as
-                                | {
-                                    tooltipInfo?: Array<{
-                                      name: string;
-                                      value: number;
-                                    }>;
-                                  }
-                                | undefined
-                            )?.tooltipInfo
-                          : undefined;
+                      const hoveredLink = data.links.find(link => {
+                        if (hovered?.type !== 'link') return false;
+                        const sourceNode = data.nodes[link.source];
+                        const targetNode = data.nodes[link.target];
+                        return (
+                          sourceNode &&
+                          targetNode &&
+                          linkKey(sourceNode, targetNode) === hovered.key
+                        );
+                      });
+                      const extras: SankeyLinkExtras | undefined = hoveredLink;
+                      const tooltipInfo = extras?.tooltipInfo;
                       // `data` is typed as the generic recharts SankeyData, so
                       // the extra fields convertToSankeyData attaches (same as
                       // the links cast above) aren't visible without this cast.
@@ -571,7 +556,7 @@ export function SankeyGraph({
                 )}
               </Sankey>
             </ResponsiveContainer>
-            {inspectionModeActive && inspection?.data === data && (
+            {inspection && (
               <div
                 aria-live="polite"
                 style={{

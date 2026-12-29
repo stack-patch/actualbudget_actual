@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router';
 
@@ -20,7 +20,6 @@ import type {
   TransactionEntity,
 } from '@actual-app/core/types/models';
 import type { SyncedPrefs } from '@actual-app/core/types/prefs';
-import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { Warning } from '#components/alerts';
 import { AppliedFilters } from '#components/filters/AppliedFilters';
@@ -41,10 +40,11 @@ import { LoadingIndicator } from '#components/reports/LoadingIndicator';
 import { ReportLegend } from '#components/reports/ReportLegend';
 import {
   defaultReport,
+  getFromDateName,
   getIntervalFormat,
   ReportOptions,
+  supportsInterval,
 } from '#components/reports/ReportOptions';
-import type { dateRangeProps } from '#components/reports/ReportOptions';
 import { ReportSidebar } from '#components/reports/ReportSidebar';
 import { ReportSummary } from '#components/reports/ReportSummary';
 import { ReportTopbar } from '#components/reports/ReportTopbar';
@@ -68,6 +68,7 @@ import { useReport as useCustomReport } from '#hooks/useReport';
 import { useRuleConditionFilters } from '#hooks/useRuleConditionFilters';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { useTags } from '#hooks/useTags';
+import { useTriggeredEffect } from '#hooks/useTriggeredEffect';
 
 /**
  * Transform `selectedCategories` into `conditions`.
@@ -194,10 +195,10 @@ function CustomReportInner({
   };
 
   const [allIntervals, setAllIntervals] = useState<
-    Array<{
+    {
       name: string;
       pretty: string;
-    }>
+    }[]
   >([]);
 
   // Complex category conditions are:
@@ -302,12 +303,15 @@ function CustomReportInner({
   const dateRangeLine =
     interval === 'Daily'
       ? 0
-      : ReportOptions.dateRange.filter(f => f[interval as keyof dateRangeProps])
+      : ReportOptions.dateRange.filter(f => supportsInterval(f, interval))
           .length - 3;
 
-  const [intervals, setIntervals] = useState(
-    monthUtils.rangeInclusive(startDate, endDate),
-  );
+  const intervals =
+    interval === 'Weekly'
+      ? monthUtils.weekRangeInclusive(startDate, endDate, firstDayOfWeekIdx)
+      : monthUtils[
+          ReportOptions.intervalRange.get(interval) || 'rangeInclusive'
+        ](startDate, endDate);
   const [earliestTransactionDate, setEarliestTransactionDate] =
     useState<TransactionEntity['date']>('');
   const [latestTransactionDate, setLatestTransactionDate] =
@@ -315,126 +319,114 @@ function CustomReportInner({
   const [report, setReport] = useState(loadReport);
   const [savedStatus, setSavedStatus] = useState<SavedStatus>(
     'savedStatus' in session
-      ? (session.savedStatus as SavedStatus)
+      ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the session only stores our own value
+        (session.savedStatus as SavedStatus)
       : initialReport
         ? 'saved'
         : 'new',
   );
 
-  const onApplyFilterConditions = useEffectEvent(
-    (
-      currentConditions?: RuleConditionEntity[],
-      currentConditionsOp?: RuleConditionEntity['conditionsOp'],
-    ) => {
-      onApplyFilter(null);
+  const onApplyFilterConditions = (
+    currentConditions?: RuleConditionEntity[],
+    currentConditionsOp?: RuleConditionEntity['conditionsOp'],
+  ) => {
+    onApplyFilter(null);
 
-      const filtersToApply =
-        savedStatus !== 'saved' ? conditions : currentConditions;
-      const conditionsOpToApply =
-        savedStatus !== 'saved' ? conditionsOp : currentConditionsOp;
+    const filtersToApply =
+      savedStatus !== 'saved' ? conditions : currentConditions;
+    const conditionsOpToApply =
+      savedStatus !== 'saved' ? conditionsOp : currentConditionsOp;
 
-      filtersToApply?.forEach(onApplyFilter);
-      if (conditionsOpToApply) {
-        onConditionsOpChange(conditionsOpToApply);
-      }
-    },
-  );
+    filtersToApply?.forEach(onApplyFilter);
+    if (conditionsOpToApply) {
+      onConditionsOpChange(conditionsOpToApply);
+    }
+  };
 
-  const onSetAllIntervals = useEffectEvent(
-    async (
-      earliestTransactionDate: TransactionEntity['date'],
-      latestTransactionDate: TransactionEntity['date'],
-      interval: CustomReportEntity['interval'],
-    ) => {
-      const fromDate =
-        interval === 'Weekly'
-          ? 'dayFromDate'
-          : (((ReportOptions.intervalMap.get(interval) || 'Day').toLowerCase() +
-              'FromDate') as
-              | 'dayFromDate'
-              | 'monthFromDate'
-              | 'quarterFromDate'
-              | 'yearFromDate');
+  const onSetAllIntervals = async (
+    earliestTransactionDate: TransactionEntity['date'],
+    latestTransactionDate: TransactionEntity['date'],
+    interval: CustomReportEntity['interval'],
+  ) => {
+    const fromDate =
+      interval === 'Weekly' ? 'dayFromDate' : getFromDateName(interval);
 
-      const earliestInterval =
-        interval === 'Weekly'
-          ? monthUtils.weekFromDate(
-              fromDateRepr(earliestTransactionDate),
-              firstDayOfWeekIdx,
-            )
-          : monthUtils[fromDate](fromDateRepr(earliestTransactionDate));
+    const earliestInterval =
+      interval === 'Weekly'
+        ? monthUtils.weekFromDate(
+            fromDateRepr(earliestTransactionDate),
+            firstDayOfWeekIdx,
+          )
+        : monthUtils[fromDate](fromDateRepr(earliestTransactionDate));
 
-      const latestInterval =
-        interval === 'Weekly'
-          ? monthUtils.weekFromDate(
-              fromDateRepr(latestTransactionDate),
-              firstDayOfWeekIdx,
-            )
-          : monthUtils[fromDate](fromDateRepr(latestTransactionDate));
+    const latestInterval =
+      interval === 'Weekly'
+        ? monthUtils.weekFromDate(
+            fromDateRepr(latestTransactionDate),
+            firstDayOfWeekIdx,
+          )
+        : monthUtils[fromDate](fromDateRepr(latestTransactionDate));
 
-      const currentInterval =
-        interval === 'Weekly'
-          ? monthUtils.currentWeek(firstDayOfWeekIdx)
-          : interval === 'Daily'
-            ? monthUtils.currentDay()
-            : interval === 'Yearly'
-              ? monthUtils.currentYear()
-              : interval === 'Quarterly'
-                ? monthUtils.currentQuarter()
-                : monthUtils.currentMonth();
+    const currentInterval =
+      interval === 'Weekly'
+        ? monthUtils.currentWeek(firstDayOfWeekIdx)
+        : interval === 'Daily'
+          ? monthUtils.currentDay()
+          : interval === 'Yearly'
+            ? monthUtils.currentYear()
+            : interval === 'Quarterly'
+              ? monthUtils.currentQuarter()
+              : monthUtils.currentMonth();
 
-      const maxInterval =
-        latestInterval > currentInterval ? latestInterval : currentInterval;
+    const maxInterval =
+      latestInterval > currentInterval ? latestInterval : currentInterval;
 
-      const allIntervals =
-        interval === 'Weekly'
-          ? monthUtils.weekRangeInclusive(
-              earliestInterval,
-              maxInterval,
-              firstDayOfWeekIdx,
-            )
-          : monthUtils[
-              ReportOptions.intervalRange.get(interval) || 'rangeInclusive'
-            ](earliestInterval, maxInterval);
+    const allIntervals =
+      interval === 'Weekly'
+        ? monthUtils.weekRangeInclusive(
+            earliestInterval,
+            maxInterval,
+            firstDayOfWeekIdx,
+          )
+        : monthUtils[
+            ReportOptions.intervalRange.get(interval) || 'rangeInclusive'
+          ](earliestInterval, maxInterval);
 
-      const allIntervalsMap = allIntervals
-        .map((inter: string) => ({
-          name: inter,
-          pretty: monthUtils.format(
-            inter,
-            getIntervalFormat(interval, dateFormat),
-            locale,
-          ),
-        }))
-        .reverse();
+    const allIntervalsMap = allIntervals
+      .map((inter: string) => ({
+        name: inter,
+        pretty: monthUtils.format(
+          inter,
+          getIntervalFormat(interval, dateFormat),
+          locale,
+        ),
+      }))
+      .reverse();
 
-      setAllIntervals(allIntervalsMap);
-    },
-  );
+    setAllIntervals(allIntervalsMap);
+  };
 
-  const onSetStartAndEndDates = useEffectEvent(
-    (
-      earliestTransactionDate: TransactionEntity['date'],
-      latestTransactionDate: TransactionEntity['date'],
-      dateRange: CustomReportEntity['dateRange'],
-      isDateStatic: CustomReportEntity['isDateStatic'],
-      includeCurrentInterval: CustomReportEntity['includeCurrentInterval'],
-    ) => {
-      if (!isDateStatic) {
-        const [dateStart, dateEnd] = getLiveRange(
-          dateRange,
-          earliestTransactionDate,
-          latestTransactionDate,
-          includeCurrentInterval,
-          firstDayOfWeekIdx,
-        );
-        setStartDate(dateStart);
-        setEndDate(dateEnd);
-      }
-    },
-  );
+  const onSetStartAndEndDates = (
+    earliestTransactionDate: TransactionEntity['date'],
+    latestTransactionDate: TransactionEntity['date'],
+    dateRange: CustomReportEntity['dateRange'],
+    isDateStatic: CustomReportEntity['isDateStatic'],
+    includeCurrentInterval: CustomReportEntity['includeCurrentInterval'],
+  ) => {
+    if (!isDateStatic) {
+      const [dateStart, dateEnd] = getLiveRange(
+        dateRange,
+        earliestTransactionDate,
+        latestTransactionDate,
+        includeCurrentInterval,
+        firstDayOfWeekIdx,
+      );
+      setStartDate(dateStart);
+      setEndDate(dateEnd);
+    }
+  };
 
-  useEffect(() => {
+  useTriggeredEffect(() => {
     async function run() {
       onApplyFilterConditions(report.conditions, report.conditionsOp);
 
@@ -476,21 +468,6 @@ function CustomReportInner({
     // labels would stay stale until another dependency happened to change.
     dateFormat,
   ]);
-
-  useEffect(() => {
-    const [start, end] = [startDate, endDate];
-    if (interval === 'Weekly') {
-      setIntervals(
-        monthUtils.weekRangeInclusive(start, end, firstDayOfWeekIdx),
-      );
-    } else {
-      setIntervals(
-        monthUtils[
-          ReportOptions.intervalRange.get(interval) || 'rangeInclusive'
-        ](start, end),
-      );
-    }
-  }, [interval, startDate, endDate, firstDayOfWeekIdx]);
 
   const balanceTypeOp: balanceTypeOpType =
     ReportOptions.balanceTypeMap.get(balanceType) || 'totalDebts';
@@ -884,19 +861,17 @@ function CustomReportInner({
         ) : (
           <PageHeader
             title={
-              <Trans>
+              <Trans
+                values={{
+                  name:
+                    report.name?.length > 0 ? report.name : t('Unsaved report'),
+                }}
+              >
                 <Text>
                   <Trans>Custom Report:</Trans>
                 </Text>{' '}
                 <Text style={{ marginLeft: 5, color: theme.pageTextPositive }}>
-                  {
-                    {
-                      name:
-                        report.name?.length > 0
-                          ? report.name
-                          : t('Unsaved report'),
-                    } as TransObjectLiteral
-                  }
+                  {'{{name}}'}
                 </Text>
               </Trans>
             }

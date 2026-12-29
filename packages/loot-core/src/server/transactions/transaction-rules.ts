@@ -970,7 +970,7 @@ export function conditionsToAQL(
 
 export async function applyActions(
   transactions: TransactionEntity[],
-  actions: Array<Action | RuleActionEntity>,
+  actions: (Action | RuleActionEntity)[],
 ) {
   await ensureFormulaPreferencesLoaded();
 
@@ -1288,7 +1288,7 @@ export type TransactionForRules = TransactionEntity & {
  * Running balance for `accountId` before the current transaction row (same cutoff as `balance`).
  */
 export async function getRunningBalanceBeforeTransaction(
-  trans: TransactionEntity,
+  trans: Partial<TransactionEntity>,
   accountId: string,
 ): Promise<number> {
   const dateBoundary = trans.date ?? currentDay();
@@ -1330,7 +1330,7 @@ export async function getRunningBalanceBeforeTransaction(
 }
 
 export async function prefetchBalanceOfForTransaction(
-  trans: TransactionEntity,
+  trans: Partial<TransactionEntity>,
   accountsMap: Map<string, db.DbAccount>,
   formulas: string[],
 ): Promise<Map<string, number>> {
@@ -1362,7 +1362,7 @@ const BALANCE_VARIABLE = /\bbalance\b/i;
 // `balance` variable. `BALANCE_OF(...)` is a different, prefetched value
 // and does not count.
 export function actionsReferenceBalance(
-  actions: Array<{ options?: { template?: string; formula?: string } }>,
+  actions: { options?: { template?: string; formula?: string } }[],
 ): boolean {
   return actions.some(action => {
     const { template, formula } = action.options ?? {};

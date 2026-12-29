@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
@@ -8,10 +8,11 @@ import { Select } from '@actual-app/components/select';
 import { theme as themeStyle } from '@actual-app/components/theme';
 import { spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
-import type { DarkTheme, Theme } from '@actual-app/core/types/prefs';
+import type { Theme } from '@actual-app/core/types/prefs';
 import { css } from '@emotion/css';
 
 import { useGlobalPref } from '#hooks/useGlobalPref';
+import { useLatestRef } from '#hooks/useLatestRef';
 import {
   darkThemeOptions,
   themeOptions,
@@ -43,8 +44,7 @@ export function ThemeSettings() {
   const [theme, switchTheme] = useTheme();
   const [darkTheme, switchDarkTheme] = usePreferredDarkTheme();
   const [showInstaller, setShowInstaller] = useState<InstallerState>(null);
-  const showInstallerRef = useRef<InstallerState>(null);
-  showInstallerRef.current = showInstaller;
+  const showInstallerRef = useLatestRef(showInstaller);
 
   const [installedLightThemeJson, setInstalledLightThemeJson] = useGlobalPref(
     'installedCustomLightTheme',
@@ -61,7 +61,7 @@ export function ThemeSettings() {
   const installedCustomDarkTheme = parseInstalledTheme(installedDarkThemeJson);
 
   const buildOptions = useCallback(() => {
-    const options: Array<readonly [string, string] | typeof Menu.line> = [
+    const options: (readonly [string, string] | typeof Menu.line)[] = [
       ...themeOptions,
     ];
 
@@ -78,7 +78,7 @@ export function ThemeSettings() {
   }, [installedCustomLightTheme, theme, t]);
 
   const buildLightOptions = useCallback(() => {
-    const options: Array<readonly [string, string] | typeof Menu.line> = [
+    const options: (readonly [string, string] | typeof Menu.line)[] = [
       ['light', t('Light')],
     ];
     if (installedCustomLightTheme) {
@@ -93,7 +93,7 @@ export function ThemeSettings() {
   }, [installedCustomLightTheme, t]);
 
   const buildDarkOptions = useCallback(() => {
-    const options: Array<readonly [string, string] | typeof Menu.line> = [
+    const options: (readonly [string, string] | typeof Menu.line)[] = [
       ...darkThemeOptions,
     ];
     if (installedCustomDarkTheme) {
@@ -154,7 +154,7 @@ export function ThemeSettings() {
       }
       if (!value.startsWith('custom-dark:')) {
         setInstalledDarkThemeJson(serializeInstalledTheme(null));
-        switchDarkTheme(value as DarkTheme);
+        switchDarkTheme(value === 'midnight' ? 'midnight' : 'dark');
       }
     },
     [setInstalledDarkThemeJson, switchDarkTheme],
@@ -175,7 +175,12 @@ export function ThemeSettings() {
         switchTheme(current.switchThemeOnSuccess);
       }
     },
-    [setInstalledLightThemeJson, setInstalledDarkThemeJson, switchTheme],
+    [
+      setInstalledLightThemeJson,
+      setInstalledDarkThemeJson,
+      switchTheme,
+      showInstallerRef,
+    ],
   );
 
   const handleInstallerClose = useCallback(() => {

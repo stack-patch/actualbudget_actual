@@ -7,6 +7,7 @@ import type { CategoryEntity } from '@actual-app/core/types/models';
 
 import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 
+import { useAdjustStateOnChange } from './useAdjustStateOnChange';
 import { useCategories } from './useCategories';
 import { useSpreadsheet } from './useSpreadsheet';
 import { useSyncedPref } from './useSyncedPref';
@@ -67,7 +68,7 @@ export function useOverspentCategories({
     Record<string, boolean>
   >({});
 
-  useEffect(() => {
+  useAdjustStateOnChange(() => {
     setOverspendingByCategory({});
     setCarryoverFlagByCategory({});
   }, [month]);
@@ -104,7 +105,7 @@ export function useOverspentCategories({
     const unbindList: (() => void)[] = [];
     for (const [categoryId, balanceBinding] of categoryBalanceBindings) {
       const unbind = spreadsheet.bind(sheetName, balanceBinding, result => {
-        const balance = result.value as number;
+        const balance = Number(result.value);
         if (balance < 0) {
           setOverspendingByCategory(prev => ({
             ...prev,

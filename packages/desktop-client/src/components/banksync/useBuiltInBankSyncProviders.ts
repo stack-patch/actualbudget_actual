@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { send } from '@actual-app/core/platform/client/connection';
+import { toText } from '@actual-app/core/shared/to-text';
 import type {
   AccountEntity,
   BankSyncCredentialSource,
@@ -238,7 +239,7 @@ export function useBuiltInBankSyncProviders({
             title: t('Failed to reset {{provider}}', {
               provider: providerName,
             }),
-            message: error instanceof Error ? error.message : String(error),
+            message: error instanceof Error ? error.message : toText(error),
             timeout: 5000,
           },
         }),
@@ -432,16 +433,17 @@ export function useBuiltInBankSyncProviders({
         throw new Error(results.reason || results.error);
       }
 
-      const externalAccounts: SyncServerSimpleFinAccount[] = (
-        (results.accounts ?? []) as SimpleFinAccount[]
-      ).map(oldAccount => ({
-        account_id: oldAccount.id,
-        name: oldAccount.name,
-        institution: oldAccount.org.name,
-        orgDomain: oldAccount.org.domain,
-        orgId: oldAccount.org.id,
-        balance: oldAccount.balance,
-      }));
+      const accounts: SimpleFinAccount[] = results.accounts ?? [];
+      const externalAccounts: SyncServerSimpleFinAccount[] = accounts.map(
+        oldAccount => ({
+          account_id: oldAccount.id,
+          name: oldAccount.name,
+          institution: oldAccount.org.name,
+          orgDomain: oldAccount.org.domain,
+          orgId: oldAccount.org.id,
+          balance: oldAccount.balance,
+        }),
+      );
 
       dispatch(
         pushModal({
@@ -522,22 +524,21 @@ export function useBuiltInBankSyncProviders({
         throw new Error(results.error);
       }
 
-      const externalAccounts = (results.accounts as PluggyAiAccount[]).map(
-        oldAccount => ({
-          account_id: oldAccount.id,
-          name: `${oldAccount.name.trim()} - ${
-            oldAccount.type === 'BANK' ? oldAccount.taxNumber : oldAccount.owner
-          }`,
-          institution: oldAccount.name,
-          orgDomain: null,
-          orgId: oldAccount.id,
-          balance:
-            oldAccount.type === 'BANK'
-              ? oldAccount.bankData.automaticallyInvestedBalance +
-                oldAccount.bankData.closingBalance
-              : oldAccount.balance,
-        }),
-      );
+      const accounts: PluggyAiAccount[] = results.accounts;
+      const externalAccounts = accounts.map(oldAccount => ({
+        account_id: oldAccount.id,
+        name: `${oldAccount.name.trim()} - ${
+          oldAccount.type === 'BANK' ? oldAccount.taxNumber : oldAccount.owner
+        }`,
+        institution: oldAccount.name,
+        orgDomain: null,
+        orgId: oldAccount.id,
+        balance:
+          oldAccount.type === 'BANK'
+            ? oldAccount.bankData.automaticallyInvestedBalance +
+              oldAccount.bankData.closingBalance
+            : oldAccount.balance,
+      }));
 
       dispatch(
         pushModal({

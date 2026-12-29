@@ -13,6 +13,8 @@ import type {
 
 import { transactionQueries } from '#transactions';
 
+import { useAdjustStateOnChange } from './useAdjustStateOnChange';
+
 // Mirrors the `splits` AQL option from the server
 type TransactionSplitsOption = 'all' | 'inline' | 'grouped' | 'none';
 
@@ -79,7 +81,7 @@ type UseTransactionsResult = UseInfiniteQueryResult<
   /**
    * The transactions returned by the query.
    */
-  transactions: ReadonlyArray<TransactionEntity>;
+  transactions: readonly TransactionEntity[];
   /**
    * The running balances for the transactions returned by the query.
    * This is only populated if `calculateRunningBalances` is either set to `true`
@@ -142,6 +144,7 @@ export function useTransactions({
   const calculateRunningBalancesOptionFn = getCalculateRunningBalancesFn(
     calculateRunningBalances,
   );
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the option is typed by its table
   const splitsOption = query?.state.tableOptions
     ?.splits as TransactionSplitsOption;
 
@@ -150,7 +153,7 @@ export function useTransactions({
   // running balances). We intentionally keep the main data subscription
   // dependent only on `query` above, but this effect ensures running
   // balances are updated in-place when the caller changes options.
-  useEffect(() => {
+  useAdjustStateOnChange(() => {
     if (calculateRunningBalancesOptionFn) {
       if (queryResult.isSuccess) {
         const transactions = flattenPages(queryResult.data);

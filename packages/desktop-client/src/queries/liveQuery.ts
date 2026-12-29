@@ -37,7 +37,7 @@ export class LiveQuery<TResponse = unknown> {
   private _unsubscribeSyncEvent: (() => void) | null = null;
   private _data: Data<TResponse> | null = null;
   private _dependencies: Set<string> | null = null;
-  private _listeners: Array<Listener<TResponse>>;
+  private _listeners: Listener<TResponse>[];
   private _supportedSyncTypes: Set<'applied' | 'success'>;
   private _query: Query;
   private _onError?: (error: Error) => void;
@@ -209,8 +209,10 @@ export class LiveQuery<TResponse = unknown> {
         // For calculate queries, data is a raw value, not an array
         // Convert it to an array format to maintain consistency
         if (this._query.state.calculation) {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the query decides the type of its data
           this.data = [data as TResponse];
         } else {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the query decides the type of its data
           this.data = data as Data<TResponse>;
         }
 

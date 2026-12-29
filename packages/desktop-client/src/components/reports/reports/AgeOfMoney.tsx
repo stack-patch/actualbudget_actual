@@ -37,6 +37,7 @@ import { calculateTimeRange } from '#components/reports/reportRanges';
 import { createAgeOfMoneySpreadsheet } from '#components/reports/spreadsheets/age-of-money-spreadsheet';
 import { useReport } from '#components/reports/useReport';
 import { fromDateRepr } from '#components/reports/util';
+import { useAdjustStateOnChange } from '#hooks/useAdjustStateOnChange';
 import { useDashboardWidget } from '#hooks/useDashboardWidget';
 import { useLocale } from '#hooks/useLocale';
 import { useNavigate } from '#hooks/useNavigate';
@@ -83,10 +84,13 @@ function AgeOfMoneyInner({ widget }: AgeOfMoneyInnerProps) {
     widget?.meta?.conditionsOp,
   );
 
-  const [allMonths, setAllMonths] = useState<Array<{
-    name: string;
-    pretty: string;
-  }> | null>(null);
+  const [allMonths, setAllMonths] = useState<
+    | {
+        name: string;
+        pretty: string;
+      }[]
+    | null
+  >(null);
 
   const [start, setStart] = useState(monthUtils.currentMonth());
   const [end, setEnd] = useState(monthUtils.currentMonth());
@@ -157,7 +161,7 @@ function AgeOfMoneyInner({ widget }: AgeOfMoneyInnerProps) {
     void run();
   }, [locale]);
 
-  useEffect(() => {
+  useAdjustStateOnChange(() => {
     if (latestTransaction) {
       const [initialStart, initialEnd, initialMode] = calculateTimeRange(
         widget?.meta?.timeFrame,
@@ -413,7 +417,7 @@ function GranularitySelector({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
-  const options: Array<{ key: AgeOfMoneyGranularity; description: string }> = [
+  const options: { key: AgeOfMoneyGranularity; description: string }[] = [
     { key: 'daily', description: t('Daily') },
     { key: 'weekly', description: t('Weekly') },
     { key: 'monthly', description: t('Monthly') },

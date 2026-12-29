@@ -12,6 +12,7 @@ import {
 } from '#shared/formulas/customFunctions';
 import { currentDay, format, parseDate } from '#shared/months';
 import { FIELD_TYPES } from '#shared/rules';
+import { toText } from '#shared/to-text';
 import { amountToInteger, integerToAmount } from '#shared/util';
 
 import { assert } from './rule-utils';
@@ -115,7 +116,7 @@ export class Action {
                 const numValue =
                   typeof result === 'number'
                     ? result
-                    : parseFloat(String(result));
+                    : parseFloat(toText(result));
 
                 if (isNaN(numValue)) {
                   const error = `Formula for "${this.field}" must produce a numeric value. Got: ${JSON.stringify(result)}`;
@@ -126,7 +127,7 @@ export class Action {
                 break;
               }
               case 'date': {
-                const parsed = parseDate(String(result));
+                const parsed = parseDate(toText(result));
                 if (parsed && dateFns.isValid(parsed)) {
                   object[this.field] = format(parsed, 'yyyy-MM-dd');
                 } else {
@@ -139,11 +140,11 @@ export class Action {
                 object[this.field] =
                   typeof result === 'boolean'
                     ? result
-                    : String(result).toLowerCase() === 'true';
+                    : toText(result).toLowerCase() === 'true';
                 break;
               }
               case 'string': {
-                object[this.field] = String(result);
+                object[this.field] = toText(result);
                 break;
               }
               default: {
@@ -221,7 +222,7 @@ export class Action {
               const numValue =
                 typeof result === 'number'
                   ? result
-                  : parseFloat(String(result));
+                  : parseFloat(toText(result));
 
               if (isNaN(numValue)) {
                 object._ruleErrors.push(

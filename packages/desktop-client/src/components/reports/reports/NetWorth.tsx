@@ -37,6 +37,7 @@ import { createSpreadsheet as netWorthSpreadsheet } from '#components/reports/sp
 import { useReport } from '#components/reports/useReport';
 import { fromDateRepr } from '#components/reports/util';
 import { useAccounts } from '#hooks/useAccounts';
+import { useAdjustStateOnChange } from '#hooks/useAdjustStateOnChange';
 import { useDashboardWidget } from '#hooks/useDashboardWidget';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useFormat } from '#hooks/useFormat';
@@ -95,10 +96,13 @@ function NetWorthInner({ widget }: NetWorthInnerProps) {
     widget?.meta?.conditionsOp,
   );
 
-  const [allMonths, setAllMonths] = useState<Array<{
-    name: string;
-    pretty: string;
-  }> | null>(null);
+  const [allMonths, setAllMonths] = useState<
+    | {
+        name: string;
+        pretty: string;
+      }[]
+    | null
+  >(null);
 
   const [start, setStart] = useState(monthUtils.currentMonth());
   const [end, setEnd] = useState(monthUtils.currentMonth());
@@ -207,7 +211,7 @@ function NetWorthInner({ widget }: NetWorthInnerProps) {
     void run();
   }, [locale]);
 
-  useEffect(() => {
+  useAdjustStateOnChange(() => {
     if (latestTransaction) {
       const [initialStart, initialEnd, initialMode] = calculateTimeRange(
         widget?.meta?.timeFrame,
@@ -444,11 +448,12 @@ function IntervalSelector({
       >
         <Menu
           onMenuSelect={item => {
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the menu only offers these
             onChange(item as 'Daily' | 'Weekly' | 'Monthly' | 'Yearly');
             setIsOpen(false);
           }}
           items={ReportOptions.interval.map(({ key, description }) => ({
-            name: key as 'Daily' | 'Weekly' | 'Monthly' | 'Yearly',
+            name: key,
             text: description,
           }))}
         />
@@ -497,6 +502,7 @@ function ModeSelector({
       >
         <Menu
           onMenuSelect={item => {
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the menu only offers these
             onChange(item as 'trend' | 'stacked');
             setIsOpen(false);
           }}

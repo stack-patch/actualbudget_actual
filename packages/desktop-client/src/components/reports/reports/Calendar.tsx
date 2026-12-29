@@ -48,6 +48,7 @@ import { fromDateRepr } from '#components/reports/util';
 import type { TableHandleRef } from '#components/table';
 import { TransactionList } from '#components/transactions/TransactionList';
 import { useAccounts } from '#hooks/useAccounts';
+import { useAdjustStateOnChange } from '#hooks/useAdjustStateOnChange';
 import { SchedulesProvider } from '#hooks/useCachedSchedules';
 import { useCategories } from '#hooks/useCategories';
 import { useDashboardWidget } from '#hooks/useDashboardWidget';
@@ -65,6 +66,7 @@ import { SelectedProviderWithItems } from '#hooks/useSelected';
 import { SplitsExpandedProvider } from '#hooks/useSplitsExpanded';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { useTransactions } from '#hooks/useTransactions';
+import { useTriggeredEffect } from '#hooks/useTriggeredEffect';
 import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 import { useUpdateDashboardWidgetMutation } from '#reports/mutations';
@@ -113,7 +115,7 @@ function CalendarInner({ widget, parameters }: CalendarInnerProps) {
   } = useTransactions({ query });
 
   const allTransactions = useMemo(
-    () => ungroupTransactions(transactionsGrouped as TransactionEntity[]),
+    () => ungroupTransactions([...transactionsGrouped]),
     [transactionsGrouped],
   );
 
@@ -234,18 +236,15 @@ function CalendarInner({ widget, parameters }: CalendarInnerProps) {
         : 'center',
     );
   });
-  const mergedRef = useMergedRefs(
-    ref,
-    scrollbarContainer,
-  ) as Ref<HTMLDivElement>;
+  const mergedRef = useMergedRefs<HTMLDivElement>(ref, scrollbarContainer);
 
   const data = useReport('calendar', report.getData);
 
   const [allMonths, setAllMonths] = useState<
-    Array<{
+    {
       name: string;
       pretty: string;
-    }>
+    }[]
   >([]);
 
   useEffect(() => {
@@ -300,7 +299,7 @@ function CalendarInner({ widget, parameters }: CalendarInnerProps) {
     void run();
   }, [locale]);
 
-  useEffect(() => {
+  useAdjustStateOnChange(() => {
     if (latestTransaction) {
       const [initialStart, initialEnd, initialMode] = calculateTimeRange(
         widget?.meta?.timeFrame,
@@ -432,7 +431,7 @@ function CalendarInner({ widget, parameters }: CalendarInnerProps) {
   const refContainer = useRef<HTMLDivElement>(null);
   const [totalHeight, setTotalHeight] = useState(0);
 
-  useEffect(() => {
+  useTriggeredEffect(() => {
     if (refContainer.current) {
       setTotalHeight(refContainer.current.clientHeight - SUMMARY_HEIGHT);
     }
@@ -641,6 +640,7 @@ function CalendarInner({ widget, parameters }: CalendarInnerProps) {
                 overflow: isNarrowWidth ? 'auto' : 'hidden',
               }}
               // TODO: make TableHandleRef conform to HTMLDivEle
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the table puts its element in the ref
               ref={table as unknown as Ref<HTMLDivElement>}
             >
               {!isNarrowWidth ? (

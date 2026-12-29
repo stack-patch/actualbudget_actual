@@ -59,7 +59,7 @@ export function summarySpreadsheet(
       );
     } catch (error) {
       console.error('Error parsing dates:', error);
-      throw new Error('Invalid date format provided');
+      throw new Error('Invalid date format provided', { cause: error });
     }
 
     if (!d.isValid(startDay) || !d.isValid(endDay)) {
@@ -185,11 +185,11 @@ export function summarySpreadsheet(
 }
 
 function calculatePerMonth(
-  data: Array<{
+  data: {
     date: string;
     amount: number;
     count: number;
-  }>,
+  }[],
   months: Date[],
 ) {
   if (!data.length || !months.length) {
@@ -228,11 +228,11 @@ function calculatePerMonth(
 }
 
 function calculatePerYear(
-  data: Array<{
+  data: {
     date: string;
     amount: number;
     count: number;
-  }>,
+  }[],
   startDate: Date,
   endDate: Date,
 ) {
@@ -254,9 +254,9 @@ function calculatePerYear(
 }
 
 async function calculatePercentage(
-  data: Array<{
+  data: {
     amount: number;
-  }>,
+  }[],
   summaryContent: SummaryContent,
   startDay: Date,
   endDay: Date,

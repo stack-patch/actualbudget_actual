@@ -467,6 +467,7 @@ function ScheduleDescription({ id }) {
     return <View style={{ flex: 1 }}>{id}</View>;
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the label of a schedule is its status
   const status = statusLabels.get(schedule.id) as ScheduleStatusType;
 
   return (
@@ -524,7 +525,7 @@ function getActionFields() {
       'account',
       'date',
       'amount',
-    ] satisfies Array<keyof FieldValueTypes>
+    ] satisfies (keyof FieldValueTypes)[]
   ).map((field): [keyof FieldValueTypes, string] => [field, mapField(field)]);
 }
 const parentOnlyFields = ['amount', 'cleared', 'account', 'date'];
@@ -1100,7 +1101,7 @@ const conditionFields = (
     'payee',
     'notes',
     'amount',
-  ] satisfies Array<keyof FieldValueTypes>
+  ] satisfies (keyof FieldValueTypes)[]
 )
   .map((field): [ConditionField, string] => [field, mapField(field)])
   .concat([
@@ -1169,7 +1170,7 @@ export function RuleEditor({
     // Disable undo while this modal is open
     disableUndo();
     return () => enableUndo();
-  }, [dispatch]);
+  }, []);
 
   useEffect(() => {
     // Flash the scrollbar

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { getMonthYearFormat } from '@actual-app/core/shared/months';
+import { toText } from '@actual-app/core/shared/to-text';
 import { format as formatDate, parseISO } from 'date-fns';
 
 import { Link } from '#components/common/Link';
@@ -142,7 +143,7 @@ export function Value<T>({
 
           return '…';
         default:
-          throw new Error(`Unknown field ${String(field)}`);
+          throw new Error(`Unknown field ${toText(field)}`);
       }
     }
   }

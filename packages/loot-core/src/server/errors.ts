@@ -1,4 +1,5 @@
 import type { UnsafeZipMeta } from '#shared/errors';
+import { toText } from '#shared/to-text';
 
 // TODO: normalize error types
 export class PostError extends Error {
@@ -47,7 +48,7 @@ export class SyncError extends Error {
       }
     | {
         error: { message: string; stack: string };
-        query: { sql: string; params: Array<string | number> };
+        query: { sql: string; params: (string | number)[] };
       }
     | undefined;
   reason: string;
@@ -60,7 +61,7 @@ export class SyncError extends Error {
         }
       | {
           error: { message: string; stack: string };
-          query: { sql: string; params: Array<string | number> };
+          query: { sql: string; params: (string | number)[] };
         },
   ) {
     super('SyncError: ' + reason);
@@ -83,9 +84,9 @@ export class DocumentDirError extends Error {
   constructor(path: string, cause: unknown) {
     const code =
       cause && typeof cause === 'object' && 'code' in cause
-        ? String(cause.code)
+        ? toText(cause.code)
         : undefined;
-    const causeMessage = cause instanceof Error ? cause.message : String(cause);
+    const causeMessage = cause instanceof Error ? cause.message : toText(cause);
 
     super(`DocumentDirError: could not access ${path} (${causeMessage})`, {
       cause,
@@ -116,7 +117,7 @@ export function APIError(
     actionErrors: string[];
   },
 ) {
-  return { type: 'APIError', message: msg, meta };
+  return Object.assign(new Error(msg), { type: 'APIError' as const, meta });
 }
 
 /**
@@ -141,8 +142,13 @@ export function FileDownloadError(
     name?: string;
     id?: string;
   } & Partial<UnsafeZipMeta>,
+  options?: ErrorOptions,
 ) {
-  return { type: 'FileDownloadError', reason, meta };
+  return Object.assign(new Error('FileDownloadError: ' + reason, options), {
+    type: 'FileDownloadError' as const,
+    reason,
+    meta,
+  });
 }
 
 export function isFileDownloadError(
@@ -156,9 +162,26 @@ export function isFileDownloadError(
   );
 }
 
+/**
+ * A plain copy of a file transfer error. Structured cloning drops custom
+ * properties from `Error` instances, so handlers must not return them as is.
+ */
+export function serializeFileError({
+  type,
+  reason,
+  meta,
+}: ReturnType<typeof FileDownloadError | typeof FileUploadError>) {
+  return { type, reason, meta };
+}
+
 export function FileUploadError(
   reason: string,
   meta?: { isMissingKey: boolean },
+  options?: ErrorOptions,
 ) {
-  return { type: 'FileUploadError', reason, meta };
+  return Object.assign(new Error('FileUploadError: ' + reason, options), {
+    type: 'FileUploadError' as const,
+    reason,
+    meta,
+  });
 }

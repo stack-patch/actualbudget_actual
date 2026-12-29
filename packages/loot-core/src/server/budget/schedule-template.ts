@@ -43,7 +43,7 @@ export async function createScheduleList(
   current_month: string,
   category: CategoryEntity,
 ) {
-  const t: Array<ScheduleTemplateTarget> = [];
+  const t: ScheduleTemplateTarget[] = [];
   const accounts = (await db.getAccounts()) ?? [];
   const accountsMap = new Map(accounts.map(a => [a.id, a]));
 
@@ -136,13 +136,13 @@ export async function createScheduleList(
     // The category is deliberately left unset: split transactions inherit their
     // parent's category unless a rule action sets one, so seeding it here would
     // attribute every uncategorized split (e.g. a transfer) to this category.
-    const scheduleRuleContext: TransactionEntity = {
+    const scheduleRuleContext: Partial<TransactionEntity> = {
       amount: scheduleAmount,
       subtransactions: [],
       ...(next_date_string ? { date: next_date_string } : {}),
       id: null,
       sort_order: null,
-    } as TransactionEntity;
+    };
 
     const balanceOfPrefetched = await prefetchBalanceOfForTransaction(
       scheduleRuleContext,
@@ -302,7 +302,7 @@ type OccurrencesBetween = (startDay: string, endDay: string) => string[];
 // the ones given is generated directly.
 function occurrenceLookup(
   entry: ScheduleTemplateTarget,
-  ranges: Array<[string, string]>,
+  ranges: [string, string][],
 ): OccurrencesBetween {
   let coveredStart = ranges[0][0];
   let coveredEnd = ranges[0][1];
@@ -509,7 +509,7 @@ export async function buildMonthlyOutflow(
   );
   const lookups = new Map<ScheduleTemplateTarget, OccurrencesBetween>();
   for (const entry of reservedEntries) {
-    const ranges: Array<[string, string]> = [[windowStart, windowEnd]];
+    const ranges: [string, string][] = [[windowStart, windowEnd]];
     if (isBudgetingAhead) {
       ranges.push([currentMonthStart, windowStart]);
     }

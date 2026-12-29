@@ -1,6 +1,7 @@
 import type { Data } from '#platform/server/indexeddb';
 import { logger } from '#platform/server/log';
 import type { WasmDatabase } from '#platform/server/sqlite/wasm';
+import { toText } from '#shared/to-text';
 
 import { BudgetInUseError, StorageMigrationError } from './errors';
 import { putSqliteFileRowIfRev } from './files-store';
@@ -157,7 +158,7 @@ function readLegacyKey<T>(database: IDBDatabase, key: number): Promise<T> {
   const store = database
     .transaction([LEGACY_STORE], 'readonly')
     .objectStore(LEGACY_STORE);
-  return requestToPromise(store.get(key)) as Promise<T>;
+  return requestToPromise(store.get(key));
 }
 
 // The page size of a sqlite file, or null when the header is not one or
@@ -224,8 +225,8 @@ function walkBlocks(
           blockSize,
           firstBlock,
           lastBlock,
-          keys: keysRequest.result as number[],
-          blocks: blocksRequest.result as ArrayBuffer[],
+          keys: keysRequest.result.map(Number),
+          blocks: blocksRequest.result,
         });
         onProgress?.(Math.round((100 * (lastBlock + 1)) / totalBlocks));
         if (isWanted) {
@@ -236,7 +237,7 @@ function walkBlocks(
 
     const first = store.get(0);
     first.onsuccess = () => {
-      const header = first.result as ArrayBuffer | undefined;
+      const header: ArrayBuffer | undefined = first.result;
       if (header == null) {
         fail('legacy database has no first block');
         return;
@@ -512,7 +513,7 @@ export async function writeLegacyDatabaseBytes(
 export function verifyMigratedDatabase(db: WasmDatabase) {
   const result = db.selectValue('PRAGMA quick_check');
   if (result !== 'ok') {
-    throw new Error(`quick_check: ${String(result)}`);
+    throw new Error(`quick_check: ${toText(result)}`);
   }
   db.selectValue('SELECT 1 FROM __migrations__ LIMIT 1');
 }

@@ -2,10 +2,12 @@
 import { v4 as uuidv4 } from 'uuid';
 
 import { logger } from '#platform/server/log';
+import type { APIPayeeEntity } from '#server/api-models';
 import { send } from '#server/main-app';
 import { ruleModel } from '#server/transactions/transaction-rules';
 import * as monthUtils from '#shared/months';
 import { q } from '#shared/query';
+import { toText } from '#shared/to-text';
 import { groupBy, sortByKey } from '#shared/util';
 import type { RecurConfig, RecurPattern, RuleEntity } from '#types/models';
 
@@ -13,7 +15,6 @@ import { runImportSteps } from './progress';
 import type { ImportTick } from './progress';
 import type {
   Budget,
-  Payee,
   ScheduledSubtransaction,
   ScheduledTransaction,
   Subtransaction,
@@ -29,7 +30,7 @@ function normalizeError(e: unknown): string {
   if (typeof e === 'string') {
     return e;
   }
-  return String(e);
+  return toText(e);
 }
 
 type FlaggedTransaction = Pick<
@@ -64,7 +65,7 @@ function findByNameIgnoreCase<T extends { name: string }>(
 }
 
 function findIdByName<T extends { id: string; name: string }>(
-  categories: Array<T>,
+  categories: T[],
   name: string,
 ) {
   return findByNameIgnoreCase<T>(categories, name)?.id;
@@ -349,7 +350,9 @@ async function importCategories(
       } catch (e) {
         if (count >= MAX_RETRY) {
           const errorMsg = normalizeError(e);
-          throw Error('Unable to create category group: ' + errorMsg);
+          throw new Error('Unable to create category group: ' + errorMsg, {
+            cause: e,
+          });
         }
         count += 1;
       }
@@ -374,7 +377,9 @@ async function importCategories(
       } catch (e) {
         if (count >= MAX_RETRY) {
           const errorMsg = normalizeError(e);
-          throw Error('Unable to create category: ' + errorMsg);
+          throw new Error('Unable to create category: ' + errorMsg, {
+            cause: e,
+          });
         }
         count += 1;
       }
@@ -604,10 +609,11 @@ export async function importTransactions(
     'transaction_id',
   );
 
-  const payeesByTransferAcct = payees
-    .filter(payee => payee?.transfer_acct)
-    .map(payee => [payee.transfer_acct, payee] as [string, Payee]);
-  const payeeTransferAcctHashMap = new Map<string, Payee>(payeesByTransferAcct);
+  const payeesByTransferAcct = payees.flatMap(
+    (payee): [string, APIPayeeEntity][] =>
+      payee?.transfer_acct ? [[payee.transfer_acct, payee]] : [],
+  );
+  const payeeTransferAcctHashMap = new Map(payeesByTransferAcct);
   const orphanTransferMap = new Map<string, Transaction[]>();
   const orphanSubtransfer = [] as Subtransaction[];
   const orphanSubtransferTrxId = [] as string[];
@@ -885,10 +891,11 @@ export async function importScheduledTransactions(
   }
 
   const payees = await send('api/payees-get');
-  const payeesByTransferAcct = payees
-    .filter(payee => payee?.transfer_acct)
-    .map(payee => [payee.transfer_acct, payee] as [string, Payee]);
-  const payeeTransferAcctHashMap = new Map<string, Payee>(payeesByTransferAcct);
+  const payeesByTransferAcct = payees.flatMap(
+    (payee): [string, APIPayeeEntity][] =>
+      payee?.transfer_acct ? [[payee.transfer_acct, payee]] : [],
+  );
+  const payeeTransferAcctHashMap = new Map(payeesByTransferAcct);
   const scheduleCategoryMap = new Map<string, string>();
   const scheduleSplitsMap = new Map<string, ScheduledSubtransaction[]>();
   const schedulePayeeMap = new Map<string, string>();
@@ -915,7 +922,7 @@ export async function importScheduledTransactions(
       } catch (e) {
         if (count >= MAX_RETRY) {
           const errorMsg = normalizeError(e);
-          throw Error(errorMsg);
+          throw new Error(errorMsg, { cause: e });
         }
         params.name = `${baseName} (${count})`;
         count += 1;
@@ -926,6 +933,7 @@ export async function importScheduledTransactions(
   async function getRuleForSchedule(
     scheduleId: string,
   ): Promise<RuleEntity | null> {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the query decides the type of its data
     const { data: ruleId } = (await send('api/query', {
       query: q('schedules')
         .filter({ id: scheduleId })
@@ -936,9 +944,10 @@ export async function importScheduledTransactions(
       return null;
     }
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the query decides the type of its data
     const { data: ruleData } = (await send('api/query', {
       query: q('rules').filter({ id: ruleId }).select('*').serialize(),
-    })) as { data: Array<Record<string, unknown>> };
+    })) as { data: Record<string, unknown>[] };
     const ruleRow = ruleData?.[0];
     if (!ruleRow) {
       return null;

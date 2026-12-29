@@ -1,6 +1,6 @@
-import * as nativeFs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
+import * as nativeFs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 
 import * as db from '#server/db';
 
@@ -56,16 +56,9 @@ describe('Migrations', () => {
         // Insert a random migration id
         db.runQuery('INSERT INTO __migrations__ (id) VALUES (1000)');
 
-        try {
-          await migrate(getDb());
-        } catch (e) {
-          if (!(e instanceof Error)) {
-            throw e;
-          }
-          expect(e.message).toBe('out-of-sync-migrations');
-          return;
-        }
-        expect('should never reach here').toBe(null);
+        await expect(migrate(getDb())).rejects.toThrow(
+          /^out-of-sync-migrations$/,
+        );
       },
     );
   });

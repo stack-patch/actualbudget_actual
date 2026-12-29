@@ -46,11 +46,12 @@ type ParsedTransactionCAMT = Omit<TransactionCAMT, 'amount' | 'date'> & {
   date: string | null;
 };
 
-function findKeys(obj: unknown, key: string): unknown[] {
+// The caller names the type because the parsed XML has none
+function findKeys<T>(obj: unknown, key: string): T[] {
   if (typeof obj !== 'object' || obj === null) {
     return [];
   }
-  let result: unknown[] = [];
+  let result: T[] = [];
   for (const [name, value] of Object.entries(obj)) {
     if (name === key) {
       if (Array.isArray(value)) {
@@ -70,8 +71,8 @@ function getPayeeNameFromTxDtls(
 ): string | null {
   if (TxDtls?.RltdPties) {
     const key = isDebit ? TxDtls.RltdPties.Cdtr : TxDtls.RltdPties.Dbtr;
-    const Nm = findKeys(key, 'Nm');
-    return Nm.length > 0 ? (Nm[0] as string) : null;
+    const Nm = findKeys<string>(key, 'Nm');
+    return Nm.length > 0 ? Nm[0] : null;
   }
   return null;
 }
@@ -96,7 +97,7 @@ function signedAmount(amount: number | null, isDebit: boolean): number | null {
 }
 
 function getTxDtlsAmount(TxDtls: TxDtls): number | null {
-  const Amt = findKeys(TxDtls, 'Amt') as Amt[];
+  const Amt = findKeys<Amt>(TxDtls, 'Amt');
   return Amt.length > 0 ? convertToNumberOrNull(Amt[0]._) : null;
 }
 
@@ -139,7 +140,7 @@ export async function xmlCAMT2json(
     content instanceof Uint8Array ? decodeXmlContent(content) : content,
     { explicitArray: false },
   );
-  const entries = findKeys(data, 'Ntry') as Ntry[];
+  const entries = findKeys<Ntry>(data, 'Ntry');
 
   const transactions: ParsedTransactionCAMT[] = [];
 

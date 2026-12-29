@@ -1,6 +1,4 @@
-import fs from 'fs';
-import { createServer } from 'http';
-import type { Server } from 'http';
+import fs from 'node:fs';
 import {
   cp,
   mkdir,
@@ -10,7 +8,9 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import path from 'path';
+import { createServer } from 'node:http';
+import type { Server } from 'node:http';
+import path from 'node:path';
 
 import type { GlobalPrefsJson } from '@actual-app/core/types/prefs';
 import {
@@ -33,6 +33,7 @@ import type {
   UtilityProcess,
 } from 'electron';
 
+import { hasErrorCode } from './error-code';
 import { openExternalUrl, revealLocalFile } from './external-links';
 import {
   getLastFileDialogFolder,
@@ -203,7 +204,7 @@ async function loadGlobalPrefs() {
   } catch (error) {
     // A missing file is a fresh install: start from defaults, the same as
     // loot-core does, without consulting any leftover recovery copy.
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (!hasErrorCode(error, 'ENOENT')) {
       logMessage(
         'error',
         `Could not read global state - using defaults: ${String(error)}`,
@@ -233,7 +234,7 @@ async function loadGlobalPrefsStrict(): Promise<GlobalPrefsJson> {
   try {
     contents = await readFile(getGlobalPrefsPath(), 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    if (hasErrorCode(error, 'ENOENT')) {
       return {};
     }
     throw error;
@@ -271,7 +272,7 @@ async function saveGlobalPrefs(state: GlobalPrefsJson) {
   } catch (error) {
     await rm(temporaryPath, { force: true }).catch(() => undefined);
 
-    if ((error as NodeJS.ErrnoException).code === 'EXDEV') {
+    if (hasErrorCode(error, 'EXDEV')) {
       // Sandboxed installs (e.g. the Microsoft Store package) virtualise the
       // app data folder, so renaming into it fails as a cross-device move.
       // Write in place instead; losing atomicity beats failing outright.
@@ -367,7 +368,7 @@ async function createBackgroundProcess() {
         }
         break;
       case 'app-init-failure':
-        reportAppInitFailure(msg as AppInitFailurePayload);
+        reportAppInitFailure(msg);
         break;
       default:
         logMessage('info', 'Unknown server message: ' + msg.type);
@@ -805,6 +806,7 @@ ipcMain.handle('set-document-dir', async (_event, directory: string) => {
   } catch (error) {
     throw new Error(
       `Actual is not allowed to create files in ${directory}: ${String(error)}`,
+      { cause: error },
     );
   }
   await rm(probeDirectory, { recursive: true, force: true }).catch(

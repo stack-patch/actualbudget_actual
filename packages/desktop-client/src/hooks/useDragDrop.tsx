@@ -308,7 +308,6 @@ export function useDrop<T extends { id: string }>({
   // Reset state when cursor leaves
   useEffect(() => {
     if (!isCursorOver) {
-      setDropPos(null);
       lastClientY.current = null;
     }
   }, [isCursorOver]);
@@ -361,7 +360,7 @@ export function useDrop<T extends { id: string }>({
 
       let parsed: T;
       try {
-        parsed = JSON.parse(data) as T;
+        parsed = JSON.parse(data);
       } catch {
         // Ignore malformed payloads
         return;

@@ -1,6 +1,6 @@
-import { readFileSync } from 'fs';
-import { homedir } from 'os';
-import { join } from 'path';
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 import { cosmiconfig } from 'cosmiconfig';
 
@@ -144,6 +144,7 @@ function readFileEnv(fileEnvVar: string): string | undefined {
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(
       `Could not read ${fileEnvVar} from "${filePath}": ${reason}`,
+      { cause: error },
     );
   }
 }

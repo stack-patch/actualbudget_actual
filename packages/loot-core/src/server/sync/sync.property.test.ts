@@ -121,7 +121,7 @@ function makeGen<T extends Arbitrary<any>>({
   });
 }
 
-const generators: Array<ReturnType<typeof makeGen>> = [];
+const generators: ReturnType<typeof makeGen>[] = [];
 Object.keys(schema).forEach(table => {
   Object.keys(schema[table]).reduce((obj, field) => {
     if (table === 'spreadsheet_cells' && field === 'expr') {
@@ -285,7 +285,7 @@ async function run(msgs: Message[]) {
   const result = await syncPromise;
   if (isError(result)) {
     console.log(result.error);
-    throw result.error;
+    throw new Error('Full sync failed', { cause: result.error });
   }
 
   const serverMerkle = mockSyncServer.getClock().merkle;
@@ -337,7 +337,7 @@ describe('sync property test', () => {
 
   it.skip('should run a counterexample that needs to be fixed', async () => {
     function convert(
-      data: Array<Omit<Message, 'timestamp'> & { timestamp: string }>,
+      data: (Omit<Message, 'timestamp'> & { timestamp: string })[],
     ): Message[] {
       return data.map(x => ({
         ...x,

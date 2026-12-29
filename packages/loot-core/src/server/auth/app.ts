@@ -76,11 +76,11 @@ async function needsBootstrap({ url }: { url?: string } = {}) {
     data: {
       bootstrapped: boolean;
       loginMethod: 'password' | 'openid' | string;
-      availableLoginMethods: Array<{
+      availableLoginMethods: {
         method: string;
         displayName: string;
         active: boolean;
-      }>;
+      }[];
       // Older servers don't send this; they ask whenever they list a password.
       firstOpenIdLoginNeedsPassword?: boolean;
       multiuser: boolean;
@@ -132,7 +132,7 @@ async function bootstrap(loginConfig: {
 
 async function getLoginMethods() {
   let res: {
-    methods?: Array<{ method: string; displayName: string; active: boolean }>;
+    methods?: { method: string; displayName: string; active: boolean }[];
   };
   try {
     const serverConfig = getServer();
@@ -379,7 +379,7 @@ async function getOpenIdConfig({ password }: { password: string }) {
       throw new Error('No sync server configured.');
     }
 
-    const res = await post(
+    const res: { openId: OpenIdConfig } | null = await post(
       serverConfig.BASE_SERVER + '/openid/config',
       { password },
       {
@@ -387,11 +387,7 @@ async function getOpenIdConfig({ password }: { password: string }) {
       },
     );
 
-    if (res) {
-      return res as { openId: OpenIdConfig };
-    }
-
-    return null;
+    return res || null;
   } catch (err) {
     if (err instanceof PostError) {
       return {

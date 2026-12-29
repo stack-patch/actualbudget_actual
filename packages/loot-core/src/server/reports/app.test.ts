@@ -1,6 +1,6 @@
-import { mkdtempSync } from 'fs';
-import { tmpdir } from 'os';
-import { join } from 'path';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -139,7 +139,7 @@ describe('custom report tag scope mapping', () => {
           dashboardPageId: 'dashboard-page-id',
         }),
       ),
-    ).rejects.toMatchObject({ cause: 'validation-error' });
+    ).rejects.toMatchObject({ code: 'validation-error' });
     expect(await reportApp.handlers['report/get']()).toEqual([]);
   });
 

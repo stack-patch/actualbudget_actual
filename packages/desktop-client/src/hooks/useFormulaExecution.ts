@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { send } from '@actual-app/core/platform/client/connection';
 import {
@@ -28,7 +28,9 @@ import {
 import { bootstrapHyperFormula } from '#util/bootstrapHyperFormula';
 
 import { useGlobalPref } from './useGlobalPref';
+import { useLatestRef } from './useLatestRef';
 import { useLocale } from './useLocale';
+import { useTriggeredEffect } from './useTriggeredEffect';
 
 bootstrapHyperFormula();
 
@@ -158,14 +160,11 @@ export function useFormulaExecution(
   const namedExpressionsKey = JSON.stringify(namedExpressions ?? null);
   const accountsKey = JSON.stringify(accounts ?? null);
 
-  const queriesRef = useRef(queries);
-  queriesRef.current = queries;
-  const namedExpressionsRef = useRef(namedExpressions);
-  namedExpressionsRef.current = namedExpressions;
-  const accountsRef = useRef(accounts);
-  accountsRef.current = accounts;
+  const queriesRef = useLatestRef(queries);
+  const namedExpressionsRef = useLatestRef(namedExpressions);
+  const accountsRef = useLatestRef(accounts);
 
-  useEffect(() => {
+  useTriggeredEffect(() => {
     let cancelled = false;
 
     async function executeFormula() {
@@ -235,6 +234,7 @@ export function useFormulaExecution(
 
         if (cancelled) return;
 
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the engine types its cells as unknown
         setResult(cellValue as number | string);
         setError(null);
       } catch (err) {
@@ -503,14 +503,14 @@ async function getCategoriesFromConditions(
       } else if (cond.op === 'contains') {
         return textValue
           .toLowerCase()
-          .includes((cond.value as string).toLowerCase());
+          .includes(String(cond.value).toLowerCase());
       } else if (cond.op === 'doesNotContain') {
         return !textValue
           .toLowerCase()
-          .includes((cond.value as string).toLowerCase());
+          .includes(String(cond.value).toLowerCase());
       } else if (cond.op === 'matches') {
         try {
-          return new RegExp(cond.value as string, 'i').test(textValue);
+          return new RegExp(String(cond.value), 'i').test(textValue);
         } catch (e) {
           console.warn('Invalid regexp in matches condition', e);
           return false;
@@ -551,14 +551,14 @@ async function getCategoriesFromConditions(
 // Helper: Get month data from envelope-budget-month RPC
 async function getMonthBudgetData(
   month: string,
-): Promise<Array<{ name: string; value: string | number | boolean }>> {
+): Promise<{ name: string; value: string | number | boolean }[]> {
   const monthData = await send('envelope-budget-month', { month });
   return monthData || [];
 }
 
 // Helper: Extract value from month data by field pattern
 function getMonthDataValue(
-  monthData: Array<{ name: string; value: string | number | boolean }>,
+  monthData: { name: string; value: string | number | boolean }[],
   pattern: string,
   catId: string,
 ): string | number | boolean {
@@ -654,7 +654,7 @@ async function fetchBudgetDimensionValueDirect(
     for (const month of intervals) {
       const monthData = await getMonthBudgetData(month);
       for (const catId of categoryIds) {
-        total += getMonthDataValue(monthData, fieldPattern, catId) as number;
+        total += Number(getMonthDataValue(monthData, fieldPattern, catId));
       }
     }
     return total;
@@ -679,11 +679,9 @@ async function fetchBudgetDimensionValueDirect(
     const prevMonthData = await getMonthBudgetData(monthBeforeStart);
 
     for (const catId of categoryIds) {
-      const catBalance = getMonthDataValue(
-        prevMonthData,
-        'leftover-{catId}',
-        catId,
-      ) as number;
+      const catBalance = Number(
+        getMonthDataValue(prevMonthData, 'leftover-{catId}', catId),
+      );
       const hasCarryover = Boolean(
         getMonthDataValue(prevMonthData, 'carryover-{catId}', catId),
       );

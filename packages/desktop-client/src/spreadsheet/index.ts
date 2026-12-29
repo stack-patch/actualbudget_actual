@@ -85,7 +85,7 @@ export type Spreadsheets = {
 
     // Balance fields
     [key: `balance-query-${string}`]: number;
-    [key: `selected-transactions-${string}`]: Array<{ id: string }>;
+    [key: `selected-transactions-${string}`]: { id: string }[];
     [key: `selected-balance-${string}`]: number;
   };
 };
@@ -118,4 +118,5 @@ export const parametrizedField =
   <SheetName extends SheetNames>() =>
   <SheetFieldName extends SheetFields<SheetName>>(field: SheetFieldName) =>
   (id?: string): SheetFieldName =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a sheet field may carry an id suffix
     `${field}-${id}` as SheetFieldName;

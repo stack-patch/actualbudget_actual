@@ -3,6 +3,7 @@ import initSqlJS from '@jlongster/sql.js';
 import type { Database, SqlJsStatic, Statement } from '@jlongster/sql.js';
 
 import { logger } from '#platform/server/log';
+import { toText } from '#shared/to-text';
 
 import { normalise } from './normalise';
 import { regexp } from './regexp';
@@ -71,9 +72,11 @@ export async function init({
   return new Promise((resolve, reject) => {
     initSqlJS({
       locateFile: file => baseURL + file,
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- sql.js also takes a Uint8Array
       ...(wasmBinary ? { wasmBinary: wasmBinary as ArrayBuffer } : {}),
     }).then(
       sql => {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the package types leave out the parts we added
         SQL = sql as SqlJsModule;
         resolve(undefined);
       },
@@ -94,7 +97,7 @@ export function _getModule() {
 function verifyParamTypes(sql: string | Statement, arr: SqlParam[] = []) {
   arr.forEach(val => {
     if (typeof val !== 'string' && typeof val !== 'number' && val !== null) {
-      throw new Error('Invalid field type ' + val + ' for sql ' + sql);
+      throw new Error('Invalid field type ' + val + ' for sql ' + toText(sql));
     }
   });
 }

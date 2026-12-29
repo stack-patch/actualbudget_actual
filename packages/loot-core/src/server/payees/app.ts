@@ -67,7 +67,7 @@ async function getPayees(): Promise<PayeeEntity[]> {
   return (await db.getPayees()).map(p => payeeModel.fromDb(p));
 }
 
-async function getOrphanedPayees(): Promise<Array<Pick<PayeeEntity, 'id'>>> {
+async function getOrphanedPayees(): Promise<Pick<PayeeEntity, 'id'>[]> {
   return await db.syncGetOrphanedPayees();
 }
 
@@ -94,7 +94,7 @@ async function mergePayees({
   mergeIds,
 }: {
   targetId: PayeeEntity['id'];
-  mergeIds: Array<PayeeEntity['id']>;
+  mergeIds: PayeeEntity['id'][];
 }) {
   await db.mergePayees(targetId, mergeIds);
 }
@@ -120,7 +120,7 @@ async function batchChangePayees({
     if (updated) {
       await Promise.all(
         updated
-          .map(p => payeeModel.toDb(p as PayeeEntity, { update: true }))
+          .map(p => payeeModel.toDb(p, { update: true }))
           .map(p => db.updatePayee(p)),
       );
     }
@@ -130,8 +130,8 @@ async function batchChangePayees({
 async function checkOrphanedPayees({
   ids,
 }: {
-  ids: Array<PayeeEntity['id']>;
-}): Promise<Array<PayeeEntity['id']>> {
+  ids: PayeeEntity['id'][];
+}): Promise<PayeeEntity['id'][]> {
   const orphaned = new Set(await db.getOrphanedPayees());
   return ids.filter(id => orphaned.has(id));
 }

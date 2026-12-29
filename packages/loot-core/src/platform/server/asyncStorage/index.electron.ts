@@ -1,5 +1,5 @@
-import * as fs from 'fs';
-import { join } from 'path';
+import * as fs from 'node:fs';
+import { join } from 'node:path';
 
 import * as lootFs from '#platform/server/fs';
 import { logger } from '#platform/server/log';
@@ -235,6 +235,7 @@ export async function multiGet<K extends readonly (keyof GlobalPrefsJson)[]>(
       acc[key] = value;
       return acc;
     },
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop fills in every key
     {} as { [P in K[number]]: GlobalPrefsJson[P] },
   );
 }

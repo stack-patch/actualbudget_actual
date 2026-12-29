@@ -49,6 +49,7 @@ import {
   createBaseGraphSpreadsheet,
   GRAPH_LAYER_ORDER,
   GraphLayers,
+  isGraphLayer,
 } from '#components/reports/spreadsheets/sankey-spreadsheet';
 import type {
   Graph,
@@ -57,6 +58,7 @@ import type {
   SankeyTransactionScope,
 } from '#components/reports/spreadsheets/sankey-spreadsheet';
 import { useReport } from '#components/reports/useReport';
+import { useAdjustStateOnChange } from '#hooks/useAdjustStateOnChange';
 import { useCategories } from '#hooks/useCategories';
 import { useDashboardWidget } from '#hooks/useDashboardWidget';
 import { useLocale } from '#hooks/useLocale';
@@ -156,7 +158,7 @@ function buildGroupedOr(filters: ObjectExpression[]): ObjectExpression {
 }
 
 export function buildPayeeCategoryPairCondition(
-  pairs: Array<{ payeeId: string; categoryId: string }>,
+  pairs: { payeeId: string; categoryId: string }[],
   customName: string,
 ): RuleConditionEntity {
   return {
@@ -429,10 +431,10 @@ function CategorySortSelector({ value, onChange }: CategorySortSelectorProps) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
-  const options: Array<{
+  const options: {
     key: 'per-group' | 'global' | 'budget-order';
     label: string;
-  }> = [
+  }[] = [
     { key: 'per-group', label: t('Sort per group') },
     { key: 'global', label: t('Sort all') },
     { key: 'budget-order', label: t('Sort as budget') },
@@ -721,19 +723,19 @@ function SankeyInner({ widget }: SankeyInnerProps) {
 
   const [layerRange, setLayerRange] = useState<LayerRange>(() =>
     normalizeLayerRange(widget?.meta?.mode ?? 'spent', {
-      from:
-        (widget?.meta?.layerFrom as GraphLayer) ??
-        getDefaultLayerRange(widget?.meta?.mode ?? 'spent').from,
-      to:
-        (widget?.meta?.layerTo as GraphLayer) ??
-        getDefaultLayerRange(widget?.meta?.mode ?? 'spent').to,
+      from: isGraphLayer(widget?.meta?.layerFrom)
+        ? widget.meta.layerFrom
+        : getDefaultLayerRange(widget?.meta?.mode ?? 'spent').from,
+      to: isGraphLayer(widget?.meta?.layerTo)
+        ? widget.meta.layerTo
+        : getDefaultLayerRange(widget?.meta?.mode ?? 'spent').to,
     }),
   );
 
   const layerFrom = layerRange.from;
   const layerTo = layerRange.to;
 
-  useEffect(() => {
+  useAdjustStateOnChange(() => {
     setLayerRange(prev => normalizeLayerRange(graphMode, prev));
   }, [graphMode]);
 
@@ -844,15 +846,15 @@ function SankeyInner({ widget }: SankeyInnerProps) {
   ) => setData(new Map());
 
   const baseGraph = useReport('sankey', baseGraphParams ?? defaultGetBaseGraph);
-  const baseGraphRef = useRef(baseGraph);
+  const [lastBaseGraph, setLastBaseGraph] = useState(baseGraph);
 
-  useEffect(() => {
+  useAdjustStateOnChange(() => {
     if (baseGraph) {
-      baseGraphRef.current = baseGraph;
+      setLastBaseGraph(baseGraph);
     }
   }, [baseGraph]);
 
-  const displayBaseGraph = baseGraph || baseGraphRef.current;
+  const displayBaseGraph = baseGraph || lastBaseGraph;
   const displayData: SankeyData | null = useMemo(() => {
     if (!displayBaseGraph) {
       return null;

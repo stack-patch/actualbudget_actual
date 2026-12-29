@@ -64,9 +64,11 @@ const requestLoggerMiddleware = expressWinston.logger({
     winston.format.timestamp(),
     winston.format.printf(args => {
       const { timestamp, level, meta } = args;
+      const time = typeof timestamp === 'string' ? timestamp : '';
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- express-winston passes these in `meta`
       const { res, req } = meta as { res: Response; req: Request };
 
-      return `${String(timestamp)} ${String(level)}: ${req.method} ${res.statusCode} ${req.path}`;
+      return `${time} ${level}: ${req.method} ${res.statusCode} ${req.path}`;
     }),
   ),
 });

@@ -40,7 +40,7 @@ export type ScheduleFormFields = {
   payee: null | string;
   account: null | string;
   amount: null | number | { num1: number; num2: number };
-  amountOp: null | string;
+  amountOp: null | ScheduleEntity['_amountOp'];
   date: null | string | RecurConfig;
   posts_transaction: boolean;
   custom_upcoming_length: null | string;
@@ -189,7 +189,7 @@ export function ScheduleEditForm({
               />
               <OpSelect
                 ops={['isapprox', 'is', 'isbetween']}
-                value={fields.amountOp as 'isapprox' | 'is' | 'isbetween'}
+                value={fields.amountOp ?? 'isapprox'}
                 formatOp={op => {
                   switch (op) {
                     case 'is':
@@ -358,15 +358,14 @@ export function ScheduleEditForm({
                   ? fields.custom_upcoming_length
                   : '1-day';
 
-              const options: Array<
-                readonly [string, string] | typeof Menu.line
-              > = [
-                ['', t('Use global default')] as [string, string],
-                ...UPCOMING_LENGTH_PRESET_OPTIONS.map(
-                  o => [o.value, t(o.labelKey)] as [string, string],
-                ),
-                ['custom', t('Custom length')] as [string, string],
-              ];
+              const options: (readonly [string, string] | typeof Menu.line)[] =
+                [
+                  ['', t('Use global default')] as [string, string],
+                  ...UPCOMING_LENGTH_PRESET_OPTIONS.map(
+                    o => [o.value, t(o.labelKey)] as [string, string],
+                  ),
+                  ['custom', t('Custom length')] as [string, string],
+                ];
 
               return (
                 <>
