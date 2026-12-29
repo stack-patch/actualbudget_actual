@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
 import { useResponsive } from '@actual-app/components/hooks/useResponsive';
@@ -19,10 +19,14 @@ import type {
 } from '@actual-app/core/types/models';
 import { AutoTextSize } from 'auto-text-size';
 
+import { BudgetCategoryFilterButton } from '#components/budget/BudgetCategoryFilterButton';
+import { isGroupShown } from '#components/budget/categoryFilter';
 import { MOBILE_NAV_HEIGHT } from '#components/mobile/MobileNavTabs';
 import { PullToRefresh } from '#components/mobile/PullToRefresh';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { CellValue } from '#components/spreadsheet/CellValue';
+import { useBudgetCategoryFilter } from '#hooks/useBudgetCategoryFilter';
+import type { UseBudgetCategoryFilterResult } from '#hooks/useBudgetCategoryFilter';
 import { SchedulesProvider } from '#hooks/useCachedSchedules';
 import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
@@ -77,11 +81,15 @@ function ToBudget({ toBudget, onPress, show3Columns }: ToBudgetProps) {
         flexDirection: 'row',
         justifyContent: 'flex-start',
         alignItems: 'center',
-        width: sidebarColumnWidth,
+        // Shrinks to make room for the category filter button
+        flex: 1,
+        minWidth: 0,
+        maxWidth: sidebarColumnWidth,
       }}
     >
-      <Button variant="bare" onPress={onPress}>
-        <View>
+      <Button variant="bare" onPress={onPress} style={{ minWidth: 0 }}>
+        {/* Lets the label shrink to fit beside the category filter button */}
+        <View style={{ minWidth: 0, flexShrink: 1 }}>
           <View>
             <AutoTextSize
               as={Label}
@@ -163,11 +171,15 @@ function Saved({ projected, onPress, show3Columns }: SavedProps) {
         flexDirection: 'row',
         justifyContent: 'flex-start',
         alignItems: 'center',
-        width: sidebarColumnWidth,
+        // Shrinks to make room for the category filter button
+        flex: 1,
+        minWidth: 0,
+        maxWidth: sidebarColumnWidth,
       }}
     >
-      <Button variant="bare" onPress={onPress}>
-        <View style={{ alignItems: 'flex-start' }}>
+      <Button variant="bare" onPress={onPress} style={{ minWidth: 0 }}>
+        {/* Lets the label shrink to fit beside the category filter button */}
+        <View style={{ alignItems: 'flex-start', minWidth: 0, flexShrink: 1 }}>
           {projected ? (
             <View>
               <AutoTextSize
@@ -249,6 +261,11 @@ type BudgetGroupsProps = {
   showBudgetedColumn: boolean;
   show3Columns: boolean;
   showHiddenCategories: boolean;
+  /** Only these categories are shown; null shows every category. */
+  filteredCategoryIds: ReadonlySet<CategoryEntity['id']> | null;
+  /** Groups to show even when the filter leaves them empty. */
+  addedGroupIds: ReadonlySet<CategoryGroupEntity['id']>;
+  isFilterLoading: boolean;
 };
 
 function BudgetGroups({
@@ -260,16 +277,30 @@ function BudgetGroups({
   showBudgetedColumn,
   show3Columns,
   showHiddenCategories,
+  filteredCategoryIds,
+  addedGroupIds,
+  isFilterLoading,
 }: BudgetGroupsProps) {
   const { incomeGroup, expenseGroups } = useMemo(() => {
-    const categoryGroupsToDisplay = categoryGroups.filter(
-      group => !group.hidden || showHiddenCategories,
+    // Groups stay whole, so group actions such as applying templates still
+    // cover every category; only the listed rows are filtered
+    const categoryGroupsToDisplay = categoryGroups.filter(group =>
+      isGroupShown(group, {
+        filteredCategoryIds,
+        addedGroupIds,
+        showHiddenCategories,
+      }),
     );
     return {
       incomeGroup: categoryGroupsToDisplay.find(group => group.is_income),
       expenseGroups: categoryGroupsToDisplay.filter(group => !group.is_income),
     };
-  }, [categoryGroups, showHiddenCategories]);
+  }, [
+    categoryGroups,
+    filteredCategoryIds,
+    addedGroupIds,
+    showHiddenCategories,
+  ]);
 
   const [collapsedGroupIds = [], setCollapsedGroupIdsPref] =
     useLocalPref('budget.collapsed');
@@ -297,8 +328,23 @@ function BudgetGroups({
       data-testid="budget-groups"
       style={{ flex: '1 0 auto', overflowY: 'auto', paddingBottom: 15 }}
     >
+      {filteredCategoryIds &&
+        !isFilterLoading &&
+        !incomeGroup &&
+        expenseGroups.length === 0 && (
+          <View
+            style={{
+              padding: 20,
+              textAlign: 'center',
+              color: theme.pageTextSubdued,
+            }}
+          >
+            <Trans>No categories match this filter.</Trans>
+          </View>
+        )}
       <ExpenseGroupList
         categoryGroups={expenseGroups}
+        allCategoryGroups={categoryGroups}
         showBudgetedColumn={showBudgetedColumn}
         month={month}
         onEditCategoryGroup={onEditCategoryGroup}
@@ -306,6 +352,7 @@ function BudgetGroups({
         onBudgetAction={onBudgetAction}
         show3Columns={show3Columns}
         showHiddenCategories={showHiddenCategories}
+        filteredCategoryIds={filteredCategoryIds}
         isCollapsed={isCollapsed}
         onToggleCollapse={onToggleCollapse}
       />
@@ -315,6 +362,7 @@ function BudgetGroups({
           categoryGroup={incomeGroup}
           month={month}
           showHiddenCategories={showHiddenCategories}
+          filteredCategoryIds={filteredCategoryIds}
           onEditCategoryGroup={onEditCategoryGroup}
           onEditCategory={onEditCategory}
           onBudgetAction={onBudgetAction}
@@ -364,6 +412,13 @@ export function BudgetTable({
 
   const [budgetType = 'envelope'] = useSyncedPref('budgetType');
 
+  const categoryFilter = useBudgetCategoryFilter({
+    type: budgetType === 'tracking' ? 'tracking' : 'envelope',
+    month,
+    categoryGroups,
+    showHiddenCategories,
+  });
+
   const schedulesQuery = useMemo(() => q('schedules').select('*'), []);
 
   return (
@@ -374,6 +429,7 @@ export function BudgetTable({
         showSpentColumn={showSpentColumn}
         toggleSpentColumn={toggleSpentColumn}
         onShowBudgetSummary={onShowBudgetSummary}
+        categoryFilter={categoryFilter}
       />
       <PullToRefresh onRefresh={onRefresh}>
         <View
@@ -391,6 +447,9 @@ export function BudgetTable({
               showBudgetedColumn={!showSpentColumn}
               show3Columns={show3Columns}
               showHiddenCategories={showHiddenCategories}
+              filteredCategoryIds={categoryFilter.filteredCategoryIds}
+              addedGroupIds={categoryFilter.addedGroupIds}
+              isFilterLoading={categoryFilter.isLoading}
               month={month}
               onEditCategoryGroup={onEditCategoryGroup}
               onEditCategory={onEditCategory}
@@ -409,6 +468,7 @@ type BudgetTableHeaderProps = {
   onShowBudgetSummary: () => void;
   showSpentColumn: boolean;
   toggleSpentColumn: () => void;
+  categoryFilter: UseBudgetCategoryFilterResult;
 };
 
 function BudgetTableHeader({
@@ -417,6 +477,7 @@ function BudgetTableHeader({
   onShowBudgetSummary,
   showSpentColumn,
   toggleSpentColumn,
+  categoryFilter,
 }: BudgetTableHeaderProps) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -475,6 +536,21 @@ function BudgetTableHeader({
             show3Columns={show3Columns}
           />
         )}
+        {/* Idle, the icon takes the muted color of the chevron beside it */}
+        <View style={{ color: theme.pageTextLight }}>
+          <BudgetCategoryFilterButton
+            value={categoryFilter.filter}
+            filters={categoryFilter.filters}
+            count={categoryFilter.count}
+            counts={categoryFilter.counts}
+            isLoading={categoryFilter.isLoading}
+            onChange={categoryFilter.setFilter}
+            onMenuOpenChange={categoryFilter.setIsMenuOpen}
+            iconSize={16}
+            // Tall enough for a finger, narrow enough to fit beside the total
+            style={{ padding: '10px 4px', margin: '-10px -4px -10px 0' }}
+          />
+        </View>
       </View>
       <View
         style={{
