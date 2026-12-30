@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import type { BudgetPage } from './page-models/budget-page';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
@@ -27,19 +27,23 @@ test.describe('Budget', () => {
     await page?.close();
   });
 
-  test('renders the summary information: available funds, overspent, budgeted and for next month', async () => {
-    const summary = budgetPage.budgetSummary.first();
+  test(
+    'renders the summary information: available funds, overspent, budgeted and for next month',
+    vrt,
+    async () => {
+      const summary = budgetPage.budgetSummary.first();
 
-    await expect(summary.getByText('Available funds')).toBeVisible({
-      timeout: 10000,
-    });
-    await expect(summary.getByText(/^Overspent in /)).toBeVisible();
-    await expect(summary.getByText('Budgeted')).toBeVisible();
-    await expect(summary.getByText('For next month')).toBeVisible();
-    await expect(page).toMatchThemeScreenshots();
-  });
+      await expect(summary.getByText('Available funds')).toBeVisible({
+        timeout: 10000,
+      });
+      await expect(summary.getByText(/^Overspent in /)).toBeVisible();
+      await expect(summary.getByText('Budgeted')).toBeVisible();
+      await expect(summary.getByText('For next month')).toBeVisible();
+      await expect(page).toMatchThemeScreenshots();
+    },
+  );
 
-  test('transfer funds to another category', async () => {
+  test('transfer funds to another category', vrt, async () => {
     const currentFundsA = await budgetPage.getBalanceForRow(1);
     const currentFundsB = await budgetPage.getBalanceForRow(2);
 

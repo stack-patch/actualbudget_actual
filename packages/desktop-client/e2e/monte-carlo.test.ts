@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import type { MonteCarloReportPage } from './page-models/monte-carlo-report-page';
 import { Navigation } from './page-models/navigation';
@@ -36,12 +36,12 @@ test.describe('Monte Carlo analysis', () => {
     await page?.close();
   });
 
-  test('simulates the default plan', async () => {
+  test('simulates the default plan', vrt, async () => {
     await reportPage.successRate.scrollIntoViewIfNeeded();
     await expect(reportPage.main).toMatchThemeScreenshots();
   });
 
-  test('configures a plan, saves it and reads it back', async () => {
+  test('configures a plan, saves it and reads it back', vrt, async () => {
     test.setTimeout(120_000);
 
     // Saving 10,000 a year into a linked pension until 66, then retiring
@@ -131,7 +131,7 @@ test.describe('Monte Carlo analysis', () => {
     ).toBeVisible();
   });
 
-  test('shows a run year by year with its working', async () => {
+  test('shows a run year by year with its working', vrt, async () => {
     await reportPage.selectResultsView('Runs');
     await reportPage.openRun(1);
     await reportPage.expandAllYears();

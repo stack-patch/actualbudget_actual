@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
 import type { SettingsPage } from './page-models/settings-page';
@@ -26,7 +26,7 @@ test.describe('Settings', () => {
     await page?.close();
   });
 
-  test('checks the page visuals', async () => {
+  test('checks the page visuals', vrt, async () => {
     await expect(page).toMatchThemeScreenshots();
   });
 

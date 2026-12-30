@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { MobileNavigation } from './page-models/mobile-navigation';
 import type { MobileSchedulesPage } from './page-models/mobile-schedules-page';
@@ -33,7 +33,7 @@ test.describe('Mobile Schedules', () => {
     await page?.close();
   });
 
-  test('checks the page visuals', async () => {
+  test('checks the page visuals', vrt, async () => {
     await schedulesPage.waitForLoadingToComplete();
 
     // Check that the header is present
@@ -54,7 +54,7 @@ test.describe('Mobile Schedules', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('page handles empty state gracefully', async () => {
+  test('page handles empty state gracefully', vrt, async () => {
     // Search for something that won't match to get empty state
     await schedulesPage.searchFor('NonExistentSchedule123456789');
 
@@ -64,7 +64,7 @@ test.describe('Mobile Schedules', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('clicking on a schedule opens edit form', async () => {
+  test('clicking on a schedule opens edit form', vrt, async () => {
     await schedulesPage.waitForLoadingToComplete();
 
     // Wait for at least one schedule to be present
@@ -87,7 +87,7 @@ test.describe('Mobile Schedules', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('searches and filters schedules', async () => {
+  test('searches and filters schedules', vrt, async () => {
     await schedulesPage.waitForLoadingToComplete();
 
     // Wait for schedules to load
@@ -116,7 +116,7 @@ test.describe('Mobile Schedules', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('displays schedule details correctly in list', async () => {
+  test('displays schedule details correctly in list', vrt, async () => {
     await schedulesPage.waitForLoadingToComplete();
 
     // Wait for schedules to load

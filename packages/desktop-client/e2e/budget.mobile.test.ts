@@ -5,7 +5,7 @@ import {
 } from '@actual-app/core/shared/util';
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import type { MobileBudgetPage } from './page-models/mobile-budget-page';
 import { MobileNavigation } from './page-models/mobile-navigation';
@@ -186,7 +186,7 @@ budgetTypes.forEach(budgetType => {
       await page.close();
     });
 
-    test('loads the budget page with budgeted amounts', async () => {
+    test('loads the budget page with budgeted amounts', vrt, async () => {
       const budgetPage = await navigation.goToBudgetPage();
 
       await expect(budgetPage.categoryNames).toHaveText([
@@ -249,109 +249,135 @@ budgetTypes.forEach(budgetType => {
 
     // Page Header Tests
 
-    test('checks that clicking the Actual logo in the page header opens the budget page menu', async () => {
-      const budgetPage = await navigation.goToBudgetPage();
+    test(
+      'checks that clicking the Actual logo in the page header opens the budget page menu',
+      vrt,
+      async () => {
+        const budgetPage = await navigation.goToBudgetPage();
 
-      await budgetPage.openBudgetPageMenu();
+        await budgetPage.openBudgetPageMenu();
 
-      const budgetPageMenuModal = page.getByRole('dialog');
+        const budgetPageMenuModal = page.getByRole('dialog');
 
-      await expect(budgetPageMenuModal).toBeVisible();
-      await expect(page).toMatchThemeScreenshots();
-    });
+        await expect(budgetPageMenuModal).toBeVisible();
+        await expect(page).toMatchThemeScreenshots();
+      },
+    );
 
-    test("checks that clicking the left arrow in the page header shows the previous month's budget", async () => {
-      const budgetPage = await navigation.goToBudgetPage();
+    test(
+      "checks that clicking the left arrow in the page header shows the previous month's budget",
+      vrt,
+      async () => {
+        const budgetPage = await navigation.goToBudgetPage();
 
-      const selectedMonth = await budgetPage.getSelectedMonth();
-      const displayMonth = monthUtils.format(
-        selectedMonth,
-        budgetPage.MONTH_HEADER_DATE_FORMAT,
-      );
+        const selectedMonth = await budgetPage.getSelectedMonth();
+        const displayMonth = monthUtils.format(
+          selectedMonth,
+          budgetPage.MONTH_HEADER_DATE_FORMAT,
+        );
 
-      await expect(budgetPage.heading).toHaveText(displayMonth, {
-        useInnerText: true,
-      });
+        await expect(budgetPage.heading).toHaveText(displayMonth, {
+          useInnerText: true,
+        });
 
-      const previousMonth = await budgetPage.goToPreviousMonth();
-      const previousDisplayMonth = monthUtils.format(
-        previousMonth,
-        budgetPage.MONTH_HEADER_DATE_FORMAT,
-      );
+        const previousMonth = await budgetPage.goToPreviousMonth();
+        const previousDisplayMonth = monthUtils.format(
+          previousMonth,
+          budgetPage.MONTH_HEADER_DATE_FORMAT,
+        );
 
-      await expect(budgetPage.heading).toHaveText(previousDisplayMonth, {
-        useInnerText: true,
-      });
-      await expect(page).toMatchThemeScreenshots();
-    });
+        await expect(budgetPage.heading).toHaveText(previousDisplayMonth, {
+          useInnerText: true,
+        });
+        await expect(page).toMatchThemeScreenshots();
+      },
+    );
 
-    test('checks that clicking the month in the page header opens the month menu modal', async () => {
-      const budgetPage = await navigation.goToBudgetPage();
+    test(
+      'checks that clicking the month in the page header opens the month menu modal',
+      vrt,
+      async () => {
+        const budgetPage = await navigation.goToBudgetPage();
 
-      const selectedMonth = await budgetPage.getSelectedMonth();
+        const selectedMonth = await budgetPage.getSelectedMonth();
 
-      await budgetPage.openMonthMenu();
+        await budgetPage.openMonthMenu();
 
-      const monthMenuModal = page.getByRole('dialog');
-      const monthMenuModalHeading = monthMenuModal.getByRole('heading');
+        const monthMenuModal = page.getByRole('dialog');
+        const monthMenuModalHeading = monthMenuModal.getByRole('heading');
 
-      const displayMonth = monthUtils.format(
-        selectedMonth,
-        budgetPage.MONTH_HEADER_DATE_FORMAT,
-      );
-      await expect(monthMenuModalHeading).toHaveText(displayMonth);
-      await expect(page).toMatchThemeScreenshots();
-    });
+        const displayMonth = monthUtils.format(
+          selectedMonth,
+          budgetPage.MONTH_HEADER_DATE_FORMAT,
+        );
+        await expect(monthMenuModalHeading).toHaveText(displayMonth);
+        await expect(page).toMatchThemeScreenshots();
+      },
+    );
 
-    test("checks that clicking the right arrow in the page header shows the next month's budget", async () => {
-      const budgetPage = await navigation.goToBudgetPage();
+    test(
+      "checks that clicking the right arrow in the page header shows the next month's budget",
+      vrt,
+      async () => {
+        const budgetPage = await navigation.goToBudgetPage();
 
-      const selectedMonth = await budgetPage.getSelectedMonth();
-      const displayMonth = monthUtils.format(
-        selectedMonth,
-        budgetPage.MONTH_HEADER_DATE_FORMAT,
-      );
+        const selectedMonth = await budgetPage.getSelectedMonth();
+        const displayMonth = monthUtils.format(
+          selectedMonth,
+          budgetPage.MONTH_HEADER_DATE_FORMAT,
+        );
 
-      await expect(budgetPage.heading).toHaveText(displayMonth, {
-        useInnerText: true,
-      });
+        await expect(budgetPage.heading).toHaveText(displayMonth, {
+          useInnerText: true,
+        });
 
-      const nextMonth = await budgetPage.goToNextMonth();
-      const nextDisplayMonth = monthUtils.format(
-        nextMonth,
-        budgetPage.MONTH_HEADER_DATE_FORMAT,
-      );
+        const nextMonth = await budgetPage.goToNextMonth();
+        const nextDisplayMonth = monthUtils.format(
+          nextMonth,
+          budgetPage.MONTH_HEADER_DATE_FORMAT,
+        );
 
-      await expect(budgetPage.heading).toHaveText(nextDisplayMonth, {
-        useInnerText: true,
-      });
-      await expect(page).toMatchThemeScreenshots();
-    });
+        await expect(budgetPage.heading).toHaveText(nextDisplayMonth, {
+          useInnerText: true,
+        });
+        await expect(page).toMatchThemeScreenshots();
+      },
+    );
 
     // Category / Category Group Menu Tests
 
-    test('checks that clicking the category group name opens the category group menu modal', async () => {
-      const budgetPage = await navigation.goToBudgetPage();
+    test(
+      'checks that clicking the category group name opens the category group menu modal',
+      vrt,
+      async () => {
+        const budgetPage = await navigation.goToBudgetPage();
 
-      const categoryGroupName = await budgetPage.getCategoryGroupNameForRow(0);
-      const categoryGroupMenuModal =
-        await budgetPage.openCategoryGroupMenu(categoryGroupName);
+        const categoryGroupName =
+          await budgetPage.getCategoryGroupNameForRow(0);
+        const categoryGroupMenuModal =
+          await budgetPage.openCategoryGroupMenu(categoryGroupName);
 
-      await expect(categoryGroupMenuModal.heading).toHaveText(
-        categoryGroupName,
-      );
-      await expect(page).toMatchThemeScreenshots();
-    });
+        await expect(categoryGroupMenuModal.heading).toHaveText(
+          categoryGroupName,
+        );
+        await expect(page).toMatchThemeScreenshots();
+      },
+    );
 
-    test('checks that clicking the category name opens the category menu modal', async () => {
-      const budgetPage = await navigation.goToBudgetPage();
+    test(
+      'checks that clicking the category name opens the category menu modal',
+      vrt,
+      async () => {
+        const budgetPage = await navigation.goToBudgetPage();
 
-      const categoryName = await budgetPage.getCategoryNameForRow(0);
-      const categoryMenuModal = await budgetPage.openCategoryMenu(categoryName);
+        const categoryName = await budgetPage.getCategoryNameForRow(0);
+        const categoryMenuModal =
+          await budgetPage.openCategoryMenu(categoryName);
 
-      await expect(categoryMenuModal.heading).toHaveText(categoryName);
-      await expect(page).toMatchThemeScreenshots();
-    });
+        await expect(categoryMenuModal.heading).toHaveText(categoryName);
+        await expect(page).toMatchThemeScreenshots();
+      },
+    );
 
     test('moves a category to another group with drag and drop', async () => {
       // Keep both rows on screen so the drag doesn't scroll the page midway.
@@ -410,17 +436,21 @@ budgetTypes.forEach(budgetType => {
 
     // Budgeted Cell Tests
 
-    test('checks that clicking the budgeted cell opens the budget menu modal', async () => {
-      const budgetPage = await navigation.goToBudgetPage();
+    test(
+      'checks that clicking the budgeted cell opens the budget menu modal',
+      vrt,
+      async () => {
+        const budgetPage = await navigation.goToBudgetPage();
 
-      const categoryName = await budgetPage.getCategoryNameForRow(0);
-      const budgetMenuModal = await budgetPage.openBudgetMenu(categoryName);
+        const categoryName = await budgetPage.getCategoryNameForRow(0);
+        const budgetMenuModal = await budgetPage.openBudgetMenu(categoryName);
 
-      await expect(budgetMenuModal.heading).toHaveText(categoryName);
-      await expect(page).toMatchThemeScreenshots();
-    });
+        await expect(budgetMenuModal.heading).toHaveText(categoryName);
+        await expect(page).toMatchThemeScreenshots();
+      },
+    );
 
-    test('updates the budgeted amount', async () => {
+    test('updates the budgeted amount', vrt, async () => {
       const budgetPage = await navigation.goToBudgetPage();
 
       const categoryName = await budgetPage.getCategoryNameForRow(0);
@@ -441,7 +471,7 @@ budgetTypes.forEach(budgetType => {
       await expect(page).toMatchThemeScreenshots();
     });
 
-    test(`copies last month's budget`, async () => {
+    test(`copies last month's budget`, vrt, async () => {
       const budgetPage = await navigation.goToBudgetPage();
 
       const categoryName = await budgetPage.getCategoryNameForRow(3);
@@ -471,7 +501,7 @@ budgetTypes.forEach(budgetType => {
         [12, setToYearlyAverage],
       ] as const
     ).forEach(([numberOfMonths, setBudgetAverageFn]) => {
-      test(`set budget to ${numberOfMonths} month average`, async () => {
+      test(`set budget to ${numberOfMonths} month average`, vrt, async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
         const categoryName = await budgetPage.getCategoryNameForRow(3);
@@ -493,7 +523,7 @@ budgetTypes.forEach(budgetType => {
       });
     });
 
-    test(`applies budget template`, async () => {
+    test(`applies budget template`, vrt, async () => {
       const settingsPage = await navigation.goToSettingsPage();
       await settingsPage.enableExperimentalFeature('Goal templates');
 
@@ -538,55 +568,71 @@ budgetTypes.forEach(budgetType => {
 
     // Spent Cell Tests
 
-    test('checks that clicking spent cell redirects to the category transactions page', async () => {
-      const budgetPage = await navigation.goToBudgetPage();
+    test(
+      'checks that clicking spent cell redirects to the category transactions page',
+      vrt,
+      async () => {
+        const budgetPage = await navigation.goToBudgetPage();
 
-      const categoryName = await budgetPage.getCategoryNameForRow(0);
-      const accountPage = await budgetPage.openSpentPage(categoryName);
+        const categoryName = await budgetPage.getCategoryNameForRow(0);
+        const accountPage = await budgetPage.openSpentPage(categoryName);
 
-      await expect(accountPage.heading).toContainText(categoryName);
-      await expect(accountPage.transactionList).toBeVisible();
-      await expect(page).toMatchThemeScreenshots();
-    });
+        await expect(accountPage.heading).toContainText(categoryName);
+        await expect(accountPage.transactionList).toBeVisible();
+        await expect(page).toMatchThemeScreenshots();
+      },
+    );
 
     // Balance Cell Tests
 
-    test('checks that clicking the balance cell opens the balance menu modal', async () => {
-      const budgetPage = await navigation.goToBudgetPage();
-
-      const categoryName = await budgetPage.getCategoryNameForRow(0);
-      const balanceMenuModal = await budgetPage.openBalanceMenu(categoryName);
-
-      await expect(balanceMenuModal.heading).toHaveText(categoryName);
-      await expect(page).toMatchThemeScreenshots();
-    });
-
-    if (budgetType === 'Envelope') {
-      test('checks that clicking the To Budget/Overbudgeted amount opens the budget summary menu modal', async () => {
+    test(
+      'checks that clicking the balance cell opens the balance menu modal',
+      vrt,
+      async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
-        const envelopeBudgetSummaryModal =
-          await budgetPage.openEnvelopeBudgetSummary();
+        const categoryName = await budgetPage.getCategoryNameForRow(0);
+        const balanceMenuModal = await budgetPage.openBalanceMenu(categoryName);
 
-        await expect(envelopeBudgetSummaryModal.heading).toHaveText(
-          'Budget Summary',
-        );
+        await expect(balanceMenuModal.heading).toHaveText(categoryName);
         await expect(page).toMatchThemeScreenshots();
-      });
+      },
+    );
+
+    if (budgetType === 'Envelope') {
+      test(
+        'checks that clicking the To Budget/Overbudgeted amount opens the budget summary menu modal',
+        vrt,
+        async () => {
+          const budgetPage = await navigation.goToBudgetPage();
+
+          const envelopeBudgetSummaryModal =
+            await budgetPage.openEnvelopeBudgetSummary();
+
+          await expect(envelopeBudgetSummaryModal.heading).toHaveText(
+            'Budget Summary',
+          );
+          await expect(page).toMatchThemeScreenshots();
+        },
+      );
     }
 
     if (budgetType === 'Tracking') {
-      test('checks that clicking the Saved/Projected Savings/Overspent amount opens the budget summary menu modal', async () => {
-        const budgetPage = await navigation.goToBudgetPage();
+      test(
+        'checks that clicking the Saved/Projected Savings/Overspent amount opens the budget summary menu modal',
+        vrt,
+        async () => {
+          const budgetPage = await navigation.goToBudgetPage();
 
-        const trackingBudgetSummaryModal =
-          await budgetPage.openTrackingBudgetSummary();
+          const trackingBudgetSummaryModal =
+            await budgetPage.openTrackingBudgetSummary();
 
-        await expect(trackingBudgetSummaryModal.heading).toHaveText(
-          'Budget Summary',
-        );
-        await expect(page).toMatchThemeScreenshots();
-      });
+          await expect(trackingBudgetSummaryModal.heading).toHaveText(
+            'Budget Summary',
+          );
+          await expect(page).toMatchThemeScreenshots();
+        },
+      );
     }
   });
 });

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
 import type { PayeesPage } from './page-models/payees-page';
@@ -28,7 +28,7 @@ test.describe('Payees', () => {
     await page?.close();
   });
 
-  test('checks the payees page visuals', async () => {
+  test('checks the payees page visuals', vrt, async () => {
     // This is a simple visual check to ensure the page loads
     await expect(page).toMatchThemeScreenshots();
 

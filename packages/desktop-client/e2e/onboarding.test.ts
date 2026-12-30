@@ -2,7 +2,7 @@ import path from 'path';
 
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
 
@@ -35,7 +35,7 @@ test.describe('Onboarding', () => {
     ).toBeInViewport({ ratio: 1 });
   });
 
-  test('checks the page visuals', async () => {
+  test('checks the page visuals', vrt, async () => {
     await expect(page.getByText('Welcome to Actual')).toBeVisible();
     await expect(page).toMatchThemeScreenshots();
 
@@ -128,7 +128,7 @@ test.describe('Onboarding', () => {
     await expect(accountPage.accountBalance).toHaveText('0.00');
   });
 
-  test('creates a budget with what is set on the setup page', async () => {
+  test('creates a budget with what is set on the setup page', vrt, async () => {
     await configurationPage.openNewBudgetSetup();
     await expect(page).toMatchThemeScreenshots();
 

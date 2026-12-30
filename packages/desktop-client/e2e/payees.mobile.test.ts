@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { MobileNavigation } from './page-models/mobile-navigation';
 import type { MobilePayeesPage } from './page-models/mobile-payees-page';
@@ -33,7 +33,7 @@ test.describe('Mobile Payees', () => {
     await page?.close();
   });
 
-  test('checks the page visuals', async () => {
+  test('checks the page visuals', vrt, async () => {
     await payeesPage.waitForLoadingToComplete();
 
     // Check that the header is present
@@ -51,7 +51,7 @@ test.describe('Mobile Payees', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('filters out unrelated payees', async () => {
+  test('filters out unrelated payees', vrt, async () => {
     await payeesPage.searchFor('asdfasdf-nonsense');
 
     // Get the text 'No payees found.' from the page
@@ -62,7 +62,7 @@ test.describe('Mobile Payees', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('clicking on a payee opens payee edit page', async () => {
+  test('clicking on a payee opens payee edit page', vrt, async () => {
     await payeesPage.waitForLoadingToComplete();
 
     const payeeCount = await payeesPage.getPayeeCount();
@@ -83,7 +83,7 @@ test.describe('Mobile Payees', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('page handles empty state gracefully', async () => {
+  test('page handles empty state gracefully', vrt, async () => {
     // Search for something that won't match to get empty state
     await payeesPage.searchFor('NonExistentPayee123456789');
 
@@ -97,7 +97,7 @@ test.describe('Mobile Payees', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('search functionality works correctly', async () => {
+  test('search functionality works correctly', vrt, async () => {
     await payeesPage.waitForLoadingToComplete();
 
     // Test searching for a specific payee

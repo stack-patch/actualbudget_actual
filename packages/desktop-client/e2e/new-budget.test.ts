@@ -1,6 +1,6 @@
 import type { Page, Request } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { BudgetPage } from './page-models/budget-page';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
@@ -217,7 +217,7 @@ test.describe('New budget on a sync server', () => {
     expect(requests.uploads).toHaveLength(1);
   });
 
-  test('encrypts the budget with the password it is given', async () => {
+  test('encrypts the budget with the password it is given', vrt, async () => {
     const requests = await mockSyncServer(page, { isMultiuser: false });
     await openNewBudgetSetup(page);
 
@@ -298,13 +298,15 @@ test.describe('New budget on a sync server', () => {
     expect(requests.createdKeys).toHaveLength(1);
   });
 
-  test('shares the budget with the users that are picked', async () => {
+  test('shares the budget with the users that are picked', vrt, async () => {
     const requests = await mockSyncServer(page, { isMultiuser: true });
     await openNewBudgetSetup(page);
 
     const section = page.getByRole('button', { name: /Sync and security/ });
     await section.click();
-    const users = page.getByRole('group', { name: 'Who can open this budget' });
+    const users = page.getByRole('group', {
+      name: 'Who can open this budget',
+    });
     // Not the owner, who has access anyway, nor a user who is disabled
     await expect(users.getByRole('checkbox')).toHaveCount(1);
     await users.getByLabel('Alex (alex)').check();

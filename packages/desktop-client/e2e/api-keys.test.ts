@@ -1,10 +1,10 @@
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { MobileNavigation } from './page-models/mobile-navigation';
 import { Navigation } from './page-models/navigation';
 
 for (const width of [1280, 375]) {
-  test(`manages budget API keys at ${width}px`, async ({ browser }) => {
+  test(`manages budget API keys at ${width}px`, vrt, async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const key = {
       id: 'key-id',
@@ -29,7 +29,9 @@ for (const width of [1280, 375]) {
         });
         return;
       }
-      if (path === '/account/needs-bootstrap') data = { bootstrapped: true };
+      if (path === '/account/needs-bootstrap') {
+        data = { bootstrapped: true };
+      }
       if (path === '/account/validate') data = { validated: true };
       if (path === '/sync/list-user-files') data = [];
       if (path === '/account/login-methods') {

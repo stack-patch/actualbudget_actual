@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { MobileNavigation } from './page-models/mobile-navigation';
 import { MobileTransactionEntryPage } from './page-models/mobile-transaction-entry-page';
@@ -27,7 +27,7 @@ test.describe('Mobile Accounts', () => {
     await page?.close();
   });
 
-  test('opens the accounts page and asserts on balances', async () => {
+  test('opens the accounts page and asserts on balances', vrt, async () => {
     const accountsPage = await navigation.goToAccountsPage();
     await accountsPage.waitFor();
 
@@ -38,31 +38,35 @@ test.describe('Mobile Accounts', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('opens individual account page and checks that filtering is working', async () => {
-    const accountsPage = await navigation.goToAccountsPage();
-    await accountsPage.waitFor();
+  test(
+    'opens individual account page and checks that filtering is working',
+    vrt,
+    async () => {
+      const accountsPage = await navigation.goToAccountsPage();
+      await accountsPage.waitFor();
 
-    const accountPage = await accountsPage.openNthAccount(0);
-    await accountPage.waitFor();
+      const accountPage = await accountsPage.openNthAccount(0);
+      await accountPage.waitFor();
 
-    await expect(accountPage.heading).toHaveText('Bank of America');
-    await expect(accountPage.transactionList).toBeVisible();
-    expect(await accountPage.getBalance()).toBeGreaterThan(0);
-    await expect(accountPage.noTransactionsMessage).not.toBeVisible();
-    await expect(page).toMatchThemeScreenshots();
+      await expect(accountPage.heading).toHaveText('Bank of America');
+      await expect(accountPage.transactionList).toBeVisible();
+      expect(await accountPage.getBalance()).toBeGreaterThan(0);
+      await expect(accountPage.noTransactionsMessage).not.toBeVisible();
+      await expect(page).toMatchThemeScreenshots();
 
-    await accountPage.searchByText('nothing should be found');
-    await expect(accountPage.noTransactionsMessage).toBeVisible();
-    await expect(accountPage.transactions).toHaveCount(0);
-    await expect(page).toMatchThemeScreenshots();
+      await accountPage.searchByText('nothing should be found');
+      await expect(accountPage.noTransactionsMessage).toBeVisible();
+      await expect(accountPage.transactions).toHaveCount(0);
+      await expect(page).toMatchThemeScreenshots();
 
-    await accountPage.clearSearch();
-    await expect(accountPage.transactions).not.toHaveCount(0);
+      await accountPage.clearSearch();
+      await expect(accountPage.transactions).not.toHaveCount(0);
 
-    await accountPage.searchByText('Kroger');
-    await expect(accountPage.transactions).not.toHaveCount(0);
-    await expect(page).toMatchThemeScreenshots();
-  });
+      await accountPage.searchByText('Kroger');
+      await expect(accountPage.transactions).not.toHaveCount(0);
+      await expect(page).toMatchThemeScreenshots();
+    },
+  );
 
   test('keeps the search after opening a transaction and going back', async () => {
     const accountsPage = await navigation.goToAccountsPage();
@@ -117,7 +121,7 @@ test.describe('Mobile Accounts', () => {
     );
   });
 
-  test('reconciles an account', async () => {
+  test('reconciles an account', vrt, async () => {
     const accountsPage = await navigation.goToAccountsPage();
     await accountsPage.waitFor();
 

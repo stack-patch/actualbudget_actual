@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 
 test.describe('Help menu', () => {
@@ -24,7 +24,7 @@ test.describe('Help menu', () => {
     await page?.close();
   });
 
-  test('Check the help menu visuals', async () => {
+  test('Check the help menu visuals', vrt, async () => {
     await page.getByRole('button', { name: 'Help' }).click();
     await expect(page.locator('[data-popover]')).toBeVisible();
     await expect(page.getByText('Keyboard shortcuts')).toBeVisible();
@@ -32,7 +32,7 @@ test.describe('Help menu', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('Check the keyboard shortcuts modal visuals', async () => {
+  test('Check the keyboard shortcuts modal visuals', vrt, async () => {
     await page.getByRole('button', { name: 'Help' }).click();
     await page.getByText('Keyboard shortcuts').click();
 

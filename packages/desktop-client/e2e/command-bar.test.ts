@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 
 test.describe('Command bar', () => {
@@ -30,7 +30,7 @@ test.describe('Command bar', () => {
     await page?.close();
   });
 
-  test('Check the command bar visuals', async () => {
+  test('Check the command bar visuals', vrt, async () => {
     // Open the command bar
     await page.keyboard.press('ControlOrMeta+k');
     const commandBar = page.getByRole('combobox', {
@@ -45,7 +45,7 @@ test.describe('Command bar', () => {
     await expect(commandBar).not.toBeVisible();
   });
 
-  test('Check the command bar search works correctly', async () => {
+  test('Check the command bar search works correctly', vrt, async () => {
     await page.keyboard.press('ControlOrMeta+k');
 
     const commandBar = page.getByRole('combobox', {
