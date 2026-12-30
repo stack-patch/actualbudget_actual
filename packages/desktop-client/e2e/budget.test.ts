@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import type { BudgetPage } from './page-models/budget-page';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
@@ -29,7 +29,7 @@ test.describe('Budget', () => {
 
   test(
     'renders the summary information: available funds, overspent, budgeted and for next month',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       const summary = budgetPage.budgetSummary.first();
 
@@ -43,7 +43,7 @@ test.describe('Budget', () => {
     },
   );
 
-  test('transfer funds to another category', { tag: '@vrt' }, async () => {
+  test('transfer funds to another category', vrt, async () => {
     const currentFundsA = await budgetPage.getBalanceForRow(1);
     const currentFundsB = await budgetPage.getBalanceForRow(2);
 

@@ -5,7 +5,7 @@ import {
 } from '@actual-app/core/shared/util';
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import type { MobileBudgetPage } from './page-models/mobile-budget-page';
 import { MobileNavigation } from './page-models/mobile-navigation';
@@ -186,33 +186,29 @@ budgetTypes.forEach(budgetType => {
       await page.close();
     });
 
-    test(
-      'loads the budget page with budgeted amounts',
-      { tag: '@vrt' },
-      async () => {
-        const budgetPage = await navigation.goToBudgetPage();
+    test('loads the budget page with budgeted amounts', vrt, async () => {
+      const budgetPage = await navigation.goToBudgetPage();
 
-        await expect(budgetPage.categoryNames).toHaveText([
-          'Food',
-          'Restaurants',
-          'Entertainment',
-          'Clothing',
-          'General',
-          'Gift',
-          'Medical',
-          'Savings',
-          'Cell',
-          'Internet',
-          'Mortgage',
-          'Water',
-          'Power',
-          'Starting Balances',
-          'Misc',
-          'Income',
-        ]);
-        await expect(page).toMatchThemeScreenshots();
-      },
-    );
+      await expect(budgetPage.categoryNames).toHaveText([
+        'Food',
+        'Restaurants',
+        'Entertainment',
+        'Clothing',
+        'General',
+        'Gift',
+        'Medical',
+        'Savings',
+        'Cell',
+        'Internet',
+        'Mortgage',
+        'Water',
+        'Power',
+        'Starting Balances',
+        'Misc',
+        'Income',
+      ]);
+      await expect(page).toMatchThemeScreenshots();
+    });
 
     test('announces the budgeted group amount and confirms copying the group budget', async () => {
       await navigation.goToBudgetPage();
@@ -255,7 +251,7 @@ budgetTypes.forEach(budgetType => {
 
     test(
       'checks that clicking the Actual logo in the page header opens the budget page menu',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
@@ -270,7 +266,7 @@ budgetTypes.forEach(budgetType => {
 
     test(
       "checks that clicking the left arrow in the page header shows the previous month's budget",
-      { tag: '@vrt' },
+      vrt,
       async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
@@ -299,7 +295,7 @@ budgetTypes.forEach(budgetType => {
 
     test(
       'checks that clicking the month in the page header opens the month menu modal',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
@@ -321,7 +317,7 @@ budgetTypes.forEach(budgetType => {
 
     test(
       "checks that clicking the right arrow in the page header shows the next month's budget",
-      { tag: '@vrt' },
+      vrt,
       async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
@@ -352,7 +348,7 @@ budgetTypes.forEach(budgetType => {
 
     test(
       'checks that clicking the category group name opens the category group menu modal',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
@@ -370,7 +366,7 @@ budgetTypes.forEach(budgetType => {
 
     test(
       'checks that clicking the category name opens the category menu modal',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
@@ -442,7 +438,7 @@ budgetTypes.forEach(budgetType => {
 
     test(
       'checks that clicking the budgeted cell opens the budget menu modal',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
@@ -454,7 +450,7 @@ budgetTypes.forEach(budgetType => {
       },
     );
 
-    test('updates the budgeted amount', { tag: '@vrt' }, async () => {
+    test('updates the budgeted amount', vrt, async () => {
       const budgetPage = await navigation.goToBudgetPage();
 
       const categoryName = await budgetPage.getCategoryNameForRow(0);
@@ -475,7 +471,7 @@ budgetTypes.forEach(budgetType => {
       await expect(page).toMatchThemeScreenshots();
     });
 
-    test(`copies last month's budget`, { tag: '@vrt' }, async () => {
+    test(`copies last month's budget`, vrt, async () => {
       const budgetPage = await navigation.goToBudgetPage();
 
       const categoryName = await budgetPage.getCategoryNameForRow(3);
@@ -505,33 +501,29 @@ budgetTypes.forEach(budgetType => {
         [12, setToYearlyAverage],
       ] as const
     ).forEach(([numberOfMonths, setBudgetAverageFn]) => {
-      test(
-        `set budget to ${numberOfMonths} month average`,
-        { tag: '@vrt' },
-        async () => {
-          const budgetPage = await navigation.goToBudgetPage();
+      test(`set budget to ${numberOfMonths} month average`, vrt, async () => {
+        const budgetPage = await navigation.goToBudgetPage();
 
-          const categoryName = await budgetPage.getCategoryNameForRow(3);
+        const categoryName = await budgetPage.getCategoryNameForRow(3);
 
-          const averageSpent = await setBudgetAverage(
-            budgetPage,
-            categoryName,
-            numberOfMonths,
-            setBudgetAverageFn,
-          );
+        const averageSpent = await setBudgetAverage(
+          budgetPage,
+          categoryName,
+          numberOfMonths,
+          setBudgetAverageFn,
+        );
 
-          const budgetedButton =
-            await budgetPage.getButtonForBudgeted(categoryName);
+        const budgetedButton =
+          await budgetPage.getButtonForBudgeted(categoryName);
 
-          await expect(budgetedButton).toHaveText(
-            amountToCurrency(Math.abs(averageSpent)),
-          );
-          await expect(page).toMatchThemeScreenshots();
-        },
-      );
+        await expect(budgetedButton).toHaveText(
+          amountToCurrency(Math.abs(averageSpent)),
+        );
+        await expect(page).toMatchThemeScreenshots();
+      });
     });
 
-    test(`applies budget template`, { tag: '@vrt' }, async () => {
+    test(`applies budget template`, vrt, async () => {
       const settingsPage = await navigation.goToSettingsPage();
       await settingsPage.enableExperimentalFeature('Goal templates');
 
@@ -578,7 +570,7 @@ budgetTypes.forEach(budgetType => {
 
     test(
       'checks that clicking spent cell redirects to the category transactions page',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
@@ -595,7 +587,7 @@ budgetTypes.forEach(budgetType => {
 
     test(
       'checks that clicking the balance cell opens the balance menu modal',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         const budgetPage = await navigation.goToBudgetPage();
 
@@ -610,7 +602,7 @@ budgetTypes.forEach(budgetType => {
     if (budgetType === 'Envelope') {
       test(
         'checks that clicking the To Budget/Overbudgeted amount opens the budget summary menu modal',
-        { tag: '@vrt' },
+        vrt,
         async () => {
           const budgetPage = await navigation.goToBudgetPage();
 
@@ -628,7 +620,7 @@ budgetTypes.forEach(budgetType => {
     if (budgetType === 'Tracking') {
       test(
         'checks that clicking the Saved/Projected Savings/Overspent amount opens the budget summary menu modal',
-        { tag: '@vrt' },
+        vrt,
         async () => {
           const budgetPage = await navigation.goToBudgetPage();
 

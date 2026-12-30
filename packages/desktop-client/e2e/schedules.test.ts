@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { format, getDaysInMonth, parse } from 'date-fns';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
 import type { SchedulesPage } from './page-models/schedules-page';
@@ -35,13 +35,13 @@ test.describe('Schedules', () => {
     ).toBeVisible();
   });
 
-  test('checks the page visuals', { tag: '@vrt' }, async () => {
+  test('checks the page visuals', vrt, async () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
   test(
     'creates a new schedule, posts the transaction and later completes it',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       const scheduleEditModal = await schedulesPage.addNewSchedule();
       await scheduleEditModal.fill({
@@ -225,56 +225,52 @@ test.describe('Schedules', () => {
     await expect.poll(previewDebits).toEqual(descending);
   });
 
-  test(
-    'clamps day 31 to the last day of shorter months',
-    { tag: '@vrt' },
-    async () => {
-      const scheduleEditModal = await schedulesPage.addNewSchedule();
-      await scheduleEditModal.fill({
-        payee: 'Home Depot',
-        account: 'HSBC',
-        amount: 25,
-      });
+  test('clamps day 31 to the last day of shorter months', vrt, async () => {
+    const scheduleEditModal = await schedulesPage.addNewSchedule();
+    await scheduleEditModal.fill({
+      payee: 'Home Depot',
+      account: 'HSBC',
+      amount: 25,
+    });
 
-      const popover = await scheduleEditModal.openRecurringPicker();
-      await scheduleEditModal.addSpecificDays(popover);
+    const popover = await scheduleEditModal.openRecurringPicker();
+    await scheduleEditModal.addSpecificDays(popover);
 
-      const daySelect = popover.getByRole('button', { name: '1', exact: true });
-      await daySelect.click();
-      await page
-        .getByRole('menu')
-        .getByRole('button', { name: '31', exact: true })
-        .click();
+    const daySelect = popover.getByRole('button', { name: '1', exact: true });
+    await daySelect.click();
+    await page
+      .getByRole('menu')
+      .getByRole('button', { name: '31', exact: true })
+      .click();
 
-      await expect(
-        popover.getByText(
-          'Months without this day will use the last day of that month.',
-        ),
-      ).toBeVisible();
+    await expect(
+      popover.getByText(
+        'Months without this day will use the last day of that month.',
+      ),
+    ).toBeVisible();
 
-      await expect
-        .poll(async () => {
-          const previewDates =
-            (await popover.innerText()).match(/\d{1,2}\/\d{1,2}\/\d{4}/g) ?? [];
+    await expect
+      .poll(async () => {
+        const previewDates =
+          (await popover.innerText()).match(/\d{1,2}\/\d{1,2}\/\d{4}/g) ?? [];
 
-          return (
-            previewDates.length === 4 &&
-            previewDates.every(value => {
-              const date = parse(value, 'M/d/yyyy', new Date());
+        return (
+          previewDates.length === 4 &&
+          previewDates.every(value => {
+            const date = parse(value, 'M/d/yyyy', new Date());
 
-              return date.getDate() === getDaysInMonth(date);
-            })
-          );
-        })
-        .toBe(true);
+            return date.getDate() === getDaysInMonth(date);
+          })
+        );
+      })
+      .toBe(true);
 
-      await expect(popover).toMatchThemeScreenshots();
-    },
-  );
+    await expect(popover).toMatchThemeScreenshots();
+  });
 
   test(
     'clamps day 30 to the last day of February in a count-limited schedule',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       const now = new Date();
       let start = new Date(now.getFullYear(), 11, 1);
@@ -433,7 +429,7 @@ test.describe('Schedules', () => {
 
   test(
     'creates two new schedules, posts both transactions and later completes one',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       // Adding two schedules with the same payee and account and amount, mimicking two different subscriptions
       let scheduleEditModal = await schedulesPage.addNewSchedule();
@@ -501,7 +497,7 @@ test.describe('Schedules', () => {
     },
   );
 
-  test('creates a "full" list of schedules', { tag: '@vrt' }, async () => {
+  test('creates a "full" list of schedules', vrt, async () => {
     // Schedules search shouldn't shrink with many schedules
     for (let i = 0; i < 10; i++) {
       const scheduleEditModal = await schedulesPage.addNewSchedule();

@@ -2,7 +2,7 @@ import { join } from 'path';
 
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import type { AccountPage } from './page-models/account-page';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
@@ -28,7 +28,7 @@ test.describe('Accounts', () => {
 
   test(
     'creates a new account and views the initial balance transaction',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       accountPage = await navigation.createAccount({
         name: 'New Account',
@@ -48,7 +48,7 @@ test.describe('Accounts', () => {
 
   test(
     'account register widens amount columns for large balances',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       accountPage = await navigation.createAccount({
         name: 'Large Balance Account',
@@ -66,7 +66,7 @@ test.describe('Accounts', () => {
     },
   );
 
-  test('closes an account', { tag: '@vrt' }, async () => {
+  test('closes an account', vrt, async () => {
     accountPage = await navigation.goToAccountPage('Roth IRA');
 
     await expect(accountPage.accountName).toHaveText('Roth IRA');
@@ -260,7 +260,7 @@ test.describe('Accounts', () => {
 
   test(
     'bulk editing the date shows a properly formatted date picker',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       async function measure(locator: Locator) {
         const box = await locator.boundingBox();
@@ -686,7 +686,7 @@ test.describe('Accounts', () => {
       await expect(importButton).not.toBeVisible();
     }
 
-    test('imports transactions from a CSV file', { tag: '@vrt' }, async () => {
+    test('imports transactions from a CSV file', vrt, async () => {
       await importCsv(true);
     });
 
@@ -717,7 +717,7 @@ test.describe('Accounts', () => {
       await expect(income.getByTestId('category')).toHaveText('Income');
     });
 
-    test('import csv file twice', { tag: '@vrt' }, async () => {
+    test('import csv file twice', vrt, async () => {
       await importCsv(false);
 
       const fileChooserPromise = page.waitForEvent('filechooser');

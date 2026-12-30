@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import { AccountPage } from './page-models/account-page';
 import { ConfigurationPage } from './page-models/configuration-page';
 import type { CustomReportPage } from './page-models/custom-report-page';
@@ -34,7 +34,7 @@ test.describe('Reports', () => {
     await page?.close();
   });
 
-  test('loads net worth and cash flow reports', { tag: '@vrt' }, async () => {
+  test('loads net worth and cash flow reports', vrt, async () => {
     const reports = await reportsPage.getAvailableReportList();
 
     expect(reports).toEqual([
@@ -54,7 +54,7 @@ test.describe('Reports', () => {
     await expect(page).toMatchThemeScreenshots();
   });
 
-  test('resizes number cards with the viewport', { tag: '@vrt' }, async () => {
+  test('resizes number cards with the viewport', vrt, async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
 
     const number = page.locator('[aria-label*="amount:"]').first();
@@ -197,39 +197,27 @@ test.describe('Reports', () => {
     await expect(menu.getByRole('button', { name: 'Rename' })).toBeVisible();
   });
 
-  test(
-    'loads net worth graph and checks visuals',
-    { tag: '@vrt' },
-    async () => {
-      await reportsPage.goToNetWorthPage();
-      await expect(page).toMatchThemeScreenshots();
-    },
-  );
+  test('loads net worth graph and checks visuals', vrt, async () => {
+    await reportsPage.goToNetWorthPage();
+    await expect(page).toMatchThemeScreenshots();
+  });
 
-  test(
-    'loads cash flow graph and checks visuals',
-    { tag: '@vrt' },
-    async () => {
-      await reportsPage.goToCashFlowPage();
-      await expect(page).toMatchThemeScreenshots();
-    },
-  );
+  test('loads cash flow graph and checks visuals', vrt, async () => {
+    await reportsPage.goToCashFlowPage();
+    await expect(page).toMatchThemeScreenshots();
+  });
 
-  test(
-    'opens the date range picker and checks visuals',
-    { tag: '@vrt' },
-    async () => {
-      await reportsPage.goToNetWorthPage();
+  test('opens the date range picker and checks visuals', vrt, async () => {
+    await reportsPage.goToNetWorthPage();
 
-      await page.getByTestId('date-range-picker-trigger').click();
-      const picker = page.locator('[data-popover]');
-      await expect(picker).toMatchThemeScreenshots();
+    await page.getByTestId('date-range-picker-trigger').click();
+    const picker = page.locator('[data-popover]');
+    await expect(picker).toMatchThemeScreenshots();
 
-      // Switch to day granularity
-      await picker.getByRole('button', { name: 'Day', exact: true }).click();
-      await expect(picker).toMatchThemeScreenshots();
-    },
-  );
+    // Switch to day granularity
+    await picker.getByRole('button', { name: 'Day', exact: true }).click();
+    await expect(picker).toMatchThemeScreenshots();
+  });
 
   test.describe('balance forecast', () => {
     test.beforeEach(async () => {
@@ -244,20 +232,20 @@ test.describe('Reports', () => {
 
     test(
       'loads balance forecast report with monthly granularity',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         // monthly granularity, auto y axis
         await expect(page).toMatchThemeScreenshots();
       },
     );
 
-    test('switches to daily granularity', { tag: '@vrt' }, async () => {
+    test('switches to daily granularity', vrt, async () => {
       // daily granularity, auto y-axis
       await reportsPage.selectForecastGranularity('Daily');
       await expect(page).toMatchThemeScreenshots();
     });
 
-    test('switches to Zero-Based Y-Axis', { tag: '@vrt' }, async () => {
+    test('switches to Zero-Based Y-Axis', vrt, async () => {
       // monthly granularity, zero-based y-axis
       await reportsPage.selectYAxisBase('Zero-Based');
       await expect(page).toMatchThemeScreenshots();
@@ -265,7 +253,7 @@ test.describe('Reports', () => {
 
     test(
       'switches to daily granularity and Zero-Based Y-Axis',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         // daily granularity, zero-based y-axis
         await reportsPage.selectForecastGranularity('Daily');
@@ -276,7 +264,7 @@ test.describe('Reports', () => {
 
     test(
       'compares named forecast lines and saves them to the dashboard',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         test.setTimeout(90_000);
         await expect(page.locator('.recharts-line-curve')).toHaveCount(1);
@@ -411,7 +399,7 @@ test.describe('Reports', () => {
 
     test(
       'explains forecast contributors and refreshes after editing a schedule',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         test.setTimeout(120_000);
         const forecastUrl = page.url();
@@ -487,7 +475,7 @@ test.describe('Reports', () => {
 
     test(
       'saves a forecast starting today in both display modes',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         await page.getByTestId('date-range-picker-trigger').click();
         await page.getByRole('button', { name: 'Next 6 months' }).click();
@@ -619,7 +607,7 @@ test.describe('Reports', () => {
       },
     );
 
-    test('loads tracking budget forecast report', { tag: '@vrt' }, async () => {
+    test('loads tracking budget forecast report', vrt, async () => {
       const settingsPage = await navigation.goToSettingsPage();
       await settingsPage.useBudgetType('Tracking');
 
@@ -656,7 +644,7 @@ test.describe('Reports', () => {
 
     test(
       'splits transactions into exact tag buckets and scopes them',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         test.setTimeout(90_000);
         const settingsPage = await navigation.goToSettingsPage();
@@ -801,59 +789,39 @@ test.describe('Reports', () => {
       await expect(warning).not.toBeVisible();
     });
 
-    test(
-      'Switches to Data Table and checks the visuals',
-      { tag: '@vrt' },
-      async () => {
-        await customReportPage.selectMode('time');
-        await customReportPage.selectViz('Data Table');
-        await expect(page).toMatchThemeScreenshots();
-      },
-    );
+    test('Switches to Data Table and checks the visuals', vrt, async () => {
+      await customReportPage.selectMode('time');
+      await customReportPage.selectViz('Data Table');
+      await expect(page).toMatchThemeScreenshots();
+    });
 
-    test(
-      'Switches to Bar Graph and checks the visuals',
-      { tag: '@vrt' },
-      async () => {
-        await customReportPage.selectMode('time');
-        await customReportPage.selectViz('Bar Graph');
-        await expect(page).toMatchThemeScreenshots();
-      },
-    );
+    test('Switches to Bar Graph and checks the visuals', vrt, async () => {
+      await customReportPage.selectMode('time');
+      await customReportPage.selectViz('Bar Graph');
+      await expect(page).toMatchThemeScreenshots();
+    });
 
-    test(
-      'Switches to Line Graph and checks the visuals',
-      { tag: '@vrt' },
-      async () => {
-        await customReportPage.selectMode('time');
-        await customReportPage.selectViz('Line Graph');
-        await expect(page).toMatchThemeScreenshots();
-      },
-    );
+    test('Switches to Line Graph and checks the visuals', vrt, async () => {
+      await customReportPage.selectMode('time');
+      await customReportPage.selectViz('Line Graph');
+      await expect(page).toMatchThemeScreenshots();
+    });
 
-    test(
-      'Switches to Area Graph and checks the visuals',
-      { tag: '@vrt' },
-      async () => {
-        await customReportPage.selectMode('total');
-        await customReportPage.selectViz('Area Graph');
-        await expect(page).toMatchThemeScreenshots();
-      },
-    );
+    test('Switches to Area Graph and checks the visuals', vrt, async () => {
+      await customReportPage.selectMode('total');
+      await customReportPage.selectViz('Area Graph');
+      await expect(page).toMatchThemeScreenshots();
+    });
 
-    test(
-      'Switches to Donut Graph and checks the visuals',
-      { tag: '@vrt' },
-      async () => {
-        await customReportPage.selectMode('total');
-        await customReportPage.selectViz('Donut Graph');
-        await expect(page).toMatchThemeScreenshots();
-      },
-    );
+    test('Switches to Donut Graph and checks the visuals', vrt, async () => {
+      await customReportPage.selectMode('total');
+      await customReportPage.selectViz('Donut Graph');
+      await expect(page).toMatchThemeScreenshots();
+    });
 
     test(
       'Validates that "show legend" button shows the legend side-bar',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         await customReportPage.selectViz('Bar Graph');
         await customReportPage.showLegendButton.click();
@@ -906,7 +874,7 @@ test.describe('Reports', () => {
 
     test(
       'Validates that "show summary" button shows the summary',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         await customReportPage.selectViz('Bar Graph');
         await customReportPage.showSummaryButton.click();
@@ -918,7 +886,7 @@ test.describe('Reports', () => {
 
     test(
       'Validates that "show labels" button shows the labels',
-      { tag: '@vrt' },
+      vrt,
       async () => {
         await customReportPage.selectViz('Bar Graph');
         await customReportPage.showLabelsButton.click();

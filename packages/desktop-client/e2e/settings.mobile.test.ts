@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { MobileNavigation } from './page-models/mobile-navigation';
 
@@ -26,7 +26,7 @@ test.describe('Mobile Settings', () => {
     await page?.close();
   });
 
-  test('checks that settings page can be opened', { tag: '@vrt' }, async () => {
+  test('checks that settings page can be opened', vrt, async () => {
     const settingsPage = await navigation.goToSettingsPage();
     await expect(page).toMatchThemeScreenshots();
 

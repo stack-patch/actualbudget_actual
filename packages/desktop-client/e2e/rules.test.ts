@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
 import type { RulesPage } from './page-models/rules-page';
@@ -51,14 +51,14 @@ test.describe('Rules', () => {
     await expect(page.getByText('payee is Kroger')).toHaveCount(0);
   });
 
-  test('checks the page visuals', { tag: '@vrt' }, async () => {
+  test('checks the page visuals', vrt, async () => {
     await rulesPage.searchFor('Dominion');
     await expect(page).toMatchThemeScreenshots();
   });
 
   test(
     'creates a rule and makes sure it is applied when creating a transaction',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       await rulesPage.searchFor('Fast Internet');
       const editRuleModal = await rulesPage.createNewRule();
@@ -132,7 +132,7 @@ test.describe('Rules', () => {
 
   test(
     'creates a split transaction rule and makes sure it is applied when creating a transaction',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       const editRuleModal = await rulesPage.createNewRule();
       await editRuleModal.fill({

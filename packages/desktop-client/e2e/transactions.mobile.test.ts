@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { MobileNavigation } from './page-models/mobile-navigation';
 
@@ -26,7 +26,7 @@ test.describe('Mobile Transactions', () => {
     await page?.close();
   });
 
-  test('creates a transaction via footer button', { tag: '@vrt' }, async () => {
+  test('creates a transaction via footer button', vrt, async () => {
     const transactionEntryPage = await navigation.goToTransactionEntryPage();
     await expect(page).toMatchThemeScreenshots();
 
@@ -111,36 +111,32 @@ test.describe('Mobile Transactions', () => {
     );
   });
 
-  test(
-    'creates a transaction from `/accounts/:id` page',
-    { tag: '@vrt' },
-    async () => {
-      const accountsPage = await navigation.goToAccountsPage();
-      const accountPage = await accountsPage.openNthAccount(2);
-      const transactionEntryPage = await accountPage.clickCreateTransaction();
+  test('creates a transaction from `/accounts/:id` page', vrt, async () => {
+    const accountsPage = await navigation.goToAccountsPage();
+    const accountPage = await accountsPage.openNthAccount(2);
+    const transactionEntryPage = await accountPage.clickCreateTransaction();
 
-      await expect(transactionEntryPage.header).toHaveText('New Transaction');
-      await expect(page).toMatchThemeScreenshots();
+    await expect(transactionEntryPage.header).toHaveText('New Transaction');
+    await expect(page).toMatchThemeScreenshots();
 
-      await transactionEntryPage.fillAmount('12.34');
-      // Click anywhere to cancel active edit.
-      await transactionEntryPage.header.click();
-      await transactionEntryPage.fillField(
-        page.getByTestId('payee-field'),
-        'Kroger',
-      );
-      await transactionEntryPage.fillField(
-        page.getByTestId('category-field'),
-        'Clothing',
-      );
+    await transactionEntryPage.fillAmount('12.34');
+    // Click anywhere to cancel active edit.
+    await transactionEntryPage.header.click();
+    await transactionEntryPage.fillField(
+      page.getByTestId('payee-field'),
+      'Kroger',
+    );
+    await transactionEntryPage.fillField(
+      page.getByTestId('category-field'),
+      'Clothing',
+    );
 
-      await transactionEntryPage.createTransaction();
+    await transactionEntryPage.createTransaction();
 
-      await expect(accountPage.transactions.nth(0)).toHaveText(
-        'KrogerClothing-12.34',
-      );
-    },
-  );
+    await expect(accountPage.transactions.nth(0)).toHaveText(
+      'KrogerClothing-12.34',
+    );
+  });
 
   test('saves a new transaction after deleting one of its splits', async () => {
     const accountsPage = await navigation.goToAccountsPage();
@@ -178,7 +174,7 @@ test.describe('Mobile Transactions', () => {
 
   test(
     'creates an uncategorized transaction from `/categories/uncategorized` page',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       // Create uncategorized transaction
       let transactionEntryPage = await navigation.goToTransactionEntryPage();
@@ -215,7 +211,7 @@ test.describe('Mobile Transactions', () => {
 
   test(
     'creates a categorized transaction from `/categories/uncategorized` page',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       // Create uncategorized transaction
       let transactionEntryPage = await navigation.goToTransactionEntryPage();

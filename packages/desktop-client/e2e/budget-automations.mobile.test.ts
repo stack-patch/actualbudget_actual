@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { MobileNavigation } from './page-models/mobile-navigation';
 
@@ -28,7 +28,7 @@ test.describe('Mobile budget automations', () => {
 
   test(
     'opens automations from the category menu and drills into the editor',
-    { tag: '@vrt' },
+    vrt,
     async () => {
       const budgetPage = await navigation.goToBudgetPage();
       const categoryName = await budgetPage.getCategoryNameForRow(1);

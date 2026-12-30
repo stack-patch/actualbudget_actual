@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, vrt } from './fixtures';
 import type { BankSyncPage } from './page-models/bank-sync-page';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
@@ -26,7 +26,7 @@ test.describe('Bank Sync', () => {
     await page?.close();
   });
 
-  test('checks the page visuals', { tag: '@vrt' }, async () => {
+  test('checks the page visuals', vrt, async () => {
     await bankSyncPage.waitToLoad();
     await expect(page).toMatchThemeScreenshots();
   });
