@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { format, getDaysInMonth, parse } from 'date-fns';
 
-import { expect, test, vrt } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
 import type { SchedulesPage } from './page-models/schedules-page';

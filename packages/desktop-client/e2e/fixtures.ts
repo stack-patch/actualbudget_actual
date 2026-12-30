@@ -88,7 +88,7 @@ export async function addE2EInitScripts(target: Page | BrowserContext) {
  * Pass as the second argument to `test('...', vrt, async () => ...)` on any
  * test that calls `toMatchThemeScreenshots()` so VRT runs include it.
  */
-export const vrt = { tag: '@vrt' } satisfies TestDetails;
+export const vrtTag = { tag: '@vrt' } satisfies TestDetails;
 
 const vrtCalledTests = new Set<string>();
 
@@ -109,7 +109,7 @@ const testWithVrtCheck = base.extend<VrtTagCheckFixtures>({
         !called
       ) {
         throw new Error(
-          `Test "${testInfo.title}" is tagged @vrt but never called toMatchThemeScreenshots(). Remove the \`vrt\` tag or add a screenshot assertion.`,
+          `Test "${testInfo.title}" is tagged @vrt but never called toMatchThemeScreenshots(). Remove the \`vrtTag\` tag or add a screenshot assertion.`,
         );
       }
     },
@@ -144,7 +144,7 @@ export const expect = baseExpect.extend({
     if (!testInfo.tags.includes('@vrt')) {
       return {
         message: () =>
-          `Test "${testInfo.title}" calls toMatchThemeScreenshots() but is missing the \`vrt\` tag. Pass \`vrt\` from ./fixtures to test() so it runs in VRT CI.`,
+          `Test "${testInfo.title}" calls toMatchThemeScreenshots() but is missing the \`vrtTag\` tag. Pass \`vrtTag\` from ./fixtures to test() so it runs in VRT CI.`,
         pass: false,
       };
     }

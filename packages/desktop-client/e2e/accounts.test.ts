@@ -2,7 +2,7 @@ import { join } from 'path';
 
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test, vrt } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import type { AccountPage } from './page-models/account-page';
 import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';

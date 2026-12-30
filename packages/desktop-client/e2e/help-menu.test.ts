@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test, vrt } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { ConfigurationPage } from './page-models/configuration-page';
 
 test.describe('Help menu', () => {

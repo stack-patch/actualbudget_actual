@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test, vrt } from './fixtures';
+import { expect, test, vrtTag as vrt } from './fixtures';
 import { AccountPage } from './page-models/account-page';
 import { ConfigurationPage } from './page-models/configuration-page';
 import type { CustomReportPage } from './page-models/custom-report-page';
