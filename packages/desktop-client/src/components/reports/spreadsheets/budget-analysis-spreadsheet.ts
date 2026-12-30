@@ -24,6 +24,9 @@ type BudgetAnalysisData = {
   endDate: string;
   totalBudgeted: number;
   totalSpent: number;
+  averageBudgeted: number;
+  averageSpent: number;
+  averageDifference: number;
   totalOverspendingAdjustment: number;
   finalOverspendingAdjustment: number;
 };
@@ -84,6 +87,11 @@ export type MonthCategoryTotals = {
    * untouched rather than being reset to zero.
    */
   hasBudgetData: boolean;
+  /**
+   * Whether any included category has a nonzero budgeted or spent value,
+   * even when those values cancel out in the summed totals.
+   */
+  hasActivity: boolean;
 };
 
 /**
@@ -98,6 +106,7 @@ export function summarizeMonthCategories(
   let carryoverToNextMonth = 0;
   let overspendingThisMonth = 0;
   let hasBudgetData = false;
+  let hasActivity = false;
 
   for (const cat of categoriesToInclude) {
     // Find the budget, spent, balance, and carryover flag for this category
@@ -129,6 +138,9 @@ export function summarizeMonthCategories(
     if (catBudgeted !== 0 || catSpent !== 0 || catBalance !== 0) {
       hasBudgetData = true;
     }
+    if (catBudgeted !== 0 || catSpent !== 0) {
+      hasActivity = true;
+    }
 
     budgeted += catBudgeted;
     spent += catSpent;
@@ -151,6 +163,7 @@ export function summarizeMonthCategories(
     carryoverToNextMonth,
     overspendingThisMonth,
     hasBudgetData,
+    hasActivity,
   };
 }
 
@@ -332,6 +345,7 @@ export function createBudgetAnalysisSpreadsheet({
     // Track totals across all months
     let totalBudgeted = 0;
     let totalSpent = 0;
+    let activeIntervalCount = 0;
     let totalOverspendingAdjustment = 0;
 
     // Track overspending from previous month to apply in next month, starting
@@ -350,7 +364,11 @@ export function createBudgetAnalysisSpreadsheet({
         carryoverToNextMonth,
         overspendingThisMonth,
         hasBudgetData,
+        hasActivity,
       } = summarizeMonthCategories(monthData, categoriesToInclude);
+      if (hasActivity) {
+        activeIntervalCount += 1;
+      }
 
       // Apply overspending adjustment from previous month (negative value)
       const overspendingAdjustment = overspendingFromPrevMonth;
@@ -380,12 +398,26 @@ export function createBudgetAnalysisSpreadsheet({
       overspendingFromPrevMonth = overspendingThisMonth;
     }
 
+    const averageBudgeted =
+      activeIntervalCount > 0
+        ? Math.round(totalBudgeted / activeIntervalCount)
+        : 0;
+    const averageSpent =
+      activeIntervalCount > 0
+        ? Math.round(totalSpent / activeIntervalCount)
+        : 0;
+    // Derive from the rounded averages so the summary values always add up.
+    const averageDifference = averageBudgeted + averageSpent;
+
     setData({
       intervalData,
       startDate,
       endDate,
       totalBudgeted,
       totalSpent,
+      averageBudgeted,
+      averageSpent,
+      averageDifference,
       totalOverspendingAdjustment,
       finalOverspendingAdjustment: overspendingFromPrevMonth,
     });
